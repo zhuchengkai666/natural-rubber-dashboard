@@ -120,7 +120,10 @@ function tableSectionMarkup(table) {
 
 function tablesMarkup() {
   const labels = comparisonLabels();
-  const unit = compactTableUnitLabel(vietnamData.tables);
+  // The monthly tire section is intentionally excluded from the page table.
+  // Its underlying data, dated headline cards and historical chart stay available.
+  const tables = vietnamData.tables.filter(table => table.id !== "vietnam-tire-exports");
+  const unit = compactTableUnitLabel(tables);
   return '<article class="thailand-table-block dashboard-table-panel" data-compact-table data-table-id="vietnam-combined">' +
     '<header class="thailand-table-header dashboard-table-heading"><div class="dashboard-table-title-group"><h2 class="dashboard-table-title">越南橡胶出口月度指标</h2></div>' +
     '<span class="thailand-table-unit dashboard-table-unit">单位 / ' + escapeHtml(unit) + '</span></header>' +
@@ -128,7 +131,7 @@ function tablesMarkup() {
       labels.current + '</th><th>' + labels.priorYear + '</th><th>' + labels.priorMonth +
       '</th><th>' + labels.currentYtd + '</th><th>' + labels.priorYtd +
       '</th><th>同比</th><th>累计同比</th><th>环比</th></tr></thead>' +
-      vietnamData.tables.map(tableSectionMarkup).join("") + '</table></div></article>';
+      tables.map(tableSectionMarkup).join("") + '</table></div></article>';
 }
 
 function headlineMarkup() {

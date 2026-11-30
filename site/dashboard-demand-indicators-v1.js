@@ -1,19 +1,20 @@
 import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261123d';
 import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261123d';
+import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261127e';
 
 const summaries = {
   demand_indicator_summary: {
     label:'需求指标', host:'.demand-indicator-page-host',
-    sections:[{id:'demand-indicators',title:'轮胎指标',count:6},{id:'demand-auto-indicators',title:'汽车指标',count:5}],
-    scope:'轮胎数据来自 Mysteel。开工率为中国样本产能利用率，成品库存为山东样本厂内库存可用天数；两者按各胎种实际周值绘制，不转月均、不补值。产量为全国半钢胎、全钢胎各自的月度实报量。汽车数据来自 Wind，按月以万辆展示；汽车出口含底盘，电动汽车出口采用“电动载人汽车”分类，不代表全部新能源汽车出口。',
+    sections:[{id:'demand-indicators',title:'轮胎指标',count:6},{id:'demand-auto-indicators',title:'汽车指标',count:6}],
+    scope:'轮胎数据来自 Mysteel。开工率为中国样本产能利用率，成品库存为山东样本厂内库存可用天数；两者按各胎种实际周值绘制，不转月均、不补值。产量为全国半钢胎、全钢胎各自的月度实报量。汽车数据来自 Wind，按月以万辆展示；汽车出口含底盘，电动汽车出口采用“电动载人汽车”分类，不代表全部新能源汽车出口。重卡销量为重型货车、重型货车非完整车辆和半挂牵引车的同月销量之和，三项齐备才计算。',
   },
   synthetic_indicator_summary: {
     label:'合成指标', host:'.synthetic-indicator-page-host',
-    sections:[{id:'synthetic-overview',title:'总览',count:5},
-      {id:'synthetic-butadiene',title:'丁二烯',count:10},{id:'synthetic-br',title:'顺丁橡胶',count:7},
+    sections:[{id:'synthetic-overview',title:'总览',count:6},{id:'synthetic-inventory',title:'库存',count:5},
+      {id:'synthetic-butadiene',title:'丁二烯',count:10},{id:'synthetic-br',title:'顺丁橡胶',count:9},
       {id:'synthetic-sbr',title:'丁苯橡胶',count:6},{id:'synthetic-sbs',title:'SBS',count:5},{id:'synthetic-abs',title:'ABS',count:5}],
-    scope:'市场价和生产毛利使用钢联（Mysteel）日度数据。BR 主连按本库上期所 BR 合约日线拼接：每日持仓量最大者优先，并列按成交量、近月、合约代码确定，使用原始收盘价、不复权。BR 月差＝主力收盘价－同日交割月紧随其后的合约收盘价，缺一腿不计算。丁二烯基差＝山东中部丁二烯市场价－BR 主连收盘价（跨品种价差）；山东民营基差＝山东民营 BR9000 市场价－BR 主连收盘价；同日两项均有值才计算。开工率和产量使用各品种实报周值，顺丁两项均仅含高顺。库存按实报周度日期绘制：丁二烯用港口库存，ABS 用生产企业权益库存。顺丁橡胶库存、丁苯橡胶库存和 SBS库存分别按同日厂内库存＋贸易商库存计算，任一项无值则不计算，不补零。丁二烯下游消费量合计为顺丁、丁苯、丁腈橡胶、ABS、SBS 五个行业的丁二烯实际月度消费量之和，五项齐备才计算。丁二烯进口利润（自韩国）＝山东中部丁二烯市场价－（韩国丁二烯 FOB 价＋45 美元/吨）×美元兑人民币在岸即期汇率×1.13×1.02＋200 元/吨。'
-      +'顺丁橡胶出口利润（至东南亚）＝（高顺顺丁东南亚 CFR 价－中国 FOB 价－40 美元/吨）×美元兑人民币在岸即期汇率。两项利润各自的三个输入必须同日均有值，不前填。中国净进口量沿用进出口页的海关月度口径：进口－出口，单位万吨，负值为净出口；顺丁按海关 BR 口径，不限高顺。',
+    scope:'市场价和生产毛利使用钢联（Mysteel）日度数据。BR 主连按本库上期所 BR 合约日线拼接：每日持仓量最大者优先，并列按成交量、近月、合约代码确定，使用原始收盘价、不复权。BR 月差＝主力收盘价－同日交割月紧随其后的合约收盘价，缺一腿不计算。丁二烯基差＝山东中部丁二烯市场价－BR 主连收盘价（跨品种价差）；山东民营基差＝山东民营 BR9000 市场价－BR 主连收盘价；丁苯橡胶基差＝上海丁苯橡胶 1502 市场价－BR 主连收盘价（跨品种价差）。各基差同日两项均有值才计算。开工率和产量使用各品种实报周值，顺丁两项均仅含高顺。库存按实报周度日期绘制：丁二烯用港口库存，ABS 用生产企业权益库存。顺丁橡胶库存、丁苯橡胶库存和 SBS库存分别按同日厂内库存＋贸易商库存计算，任一项无值则不计算，不补零。丁二烯下游消费量合计为顺丁、丁苯、丁腈橡胶、ABS、SBS 五个行业的丁二烯实际月度消费量之和，五项齐备才计算。丁二烯进口利润（自韩国）＝山东中部丁二烯市场价－（韩国丁二烯 FOB 价＋45 美元/吨）×美元兑人民币在岸即期汇率×1.13×1.02＋200 元/吨。'
+      +'顺丁橡胶出口利润（至东南亚）＝（高顺顺丁东南亚 CFR 价－中国 FOB 价－40 美元/吨）×美元兑人民币在岸即期汇率。两项利润各自的三个输入必须同日均有值，不前填。中国净进口量沿用进出口页的海关月度口径：进口－出口，单位万吨，负值为净出口；顺丁按海关 BR 口径，不限高顺。BR仓单库存为同日钢联上期所 BR 期货库存与厂库期货库存之和。BR虚实比为同日 BR 全部挂牌合约总持仓（手）÷仓单库存（吨），仓单为零或任一项缺失时留空。',
   },
 };
 const app = document.getElementById('app');
@@ -37,7 +38,33 @@ function renderCard(card, {chartId,title,chart,metrics,sectionId}) {
     legend:card.querySelector('.country-chart-legend'),tooltip:card.querySelector('.chart-tooltip')});
 }
 
-let frame = 0, resizeObserver;
+function mountWeeklyTable(host, definitions, cards) {
+  const target = host.querySelector('[data-synthetic-weekly]');
+  const byId = new Map(cards.map(card=>[card.dataset.summaryChart,card]));
+  // Use the shared system-chart registry as a read-only view of results already fetched by the charts.
+  // In particular, this works with a published read-only snapshot without issuing an extra batch.
+  const {activeCards} = window[Symbol.for('rubber.dashboard.chart-runtime.v2')];
+  let lastMarkup;
+  const update = () => {
+    const markup = renderSyntheticWeeklyTable(definitions,id=>activeCards.get(byId.get(id))?.payload);
+    if (markup !== lastMarkup) {
+      // Preserve the table element and horizontal scroll on data refresh.
+      if (lastMarkup) {
+        const template = document.createElement('template');
+        template.innerHTML = markup;
+        const from = template.content.querySelectorAll('thead,tbody');
+        target.querySelectorAll('thead,tbody').forEach((section,index)=>section.replaceWith(from[index]));
+      } else target.innerHTML = markup;
+      lastMarkup = markup;
+    }
+  };
+  update();
+  weeklyObserver?.disconnect();
+  weeklyObserver = new MutationObserver(update);
+  weeklyObserver.observe(host,{subtree:true,attributes:true,attributeFilter:['data-series-state','data-series-latest-date','data-series-latest-value']});
+}
+
+let frame = 0, resizeObserver, weeklyObserver;
 async function mount() {
   const route = activeRoute();
   const page = Object.hasOwn(summaries, route) && summaries[route];
@@ -58,8 +85,12 @@ async function mount() {
       </section>`;
     });
     host.dataset.expectedCharts = expected;
-    host.innerHTML = groups.join('') + `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(page.scope)}</p>`;
+    const showWeekly = route === 'synthetic_indicator_summary';
+    const weeklyScope = showWeekly ? '周度对比选取全表指标均可比较的最新日期及 7 天前日期。价格、基差和毛利取对应日实报值；开工率和库存取日期所在周（周一至周日）的实报周值，不跨周补值。开工率差值为百分点；仅基期值大于零时显示周环比。' : '';
+    host.innerHTML = (showWeekly?'<div data-synthetic-weekly></div>':'') + groups.join('') +
+      `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(weeklyScope + page.scope)}</p>`;
     const cards = [...host.querySelectorAll('[data-summary-chart]')];
+    if (showWeekly) mountWeeklyTable(host,definitions,cards);
     const render = card => renderCard(card,definitions.get(card.dataset.summaryChart));
     cards.forEach(render);
     resizeObserver?.disconnect();
@@ -82,6 +113,7 @@ function schedule() {
 if (app) new MutationObserver(schedule).observe(app,{childList:true,subtree:true});
 window.addEventListener('hashchange',() => {
   resizeObserver?.disconnect();
+  weeklyObserver?.disconnect();
   schedule();
 });
 schedule();
