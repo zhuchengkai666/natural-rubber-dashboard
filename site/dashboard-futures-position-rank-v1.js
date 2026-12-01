@@ -1,5 +1,5 @@
 import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20260914a";
-import { availableRankDates, availableRankContracts, rankGroupHasContent, rankDateAfterLoad } from "./dashboard-position-rank-dates-v1.js?v=20261022a";
+import { availableRankDates, availableRankContracts, rankDateAfterLoad } from "./dashboard-position-rank-dates-v1.js?v=20261130a";
 
 const rankApp = document.querySelector("#app");
 let rankData = null;
@@ -153,19 +153,7 @@ function rankGroupRows(group) { return (group?.rows || []).map(rankRowValues); }
 
 function rankMainContract(productCode, date) {
   const targetDate = date || rankData?.latestDate;
-  const candidates = (rankData?.groups || [])
-    .filter((group) => group.productCode === productCode && (!targetDate || group.date === targetDate))
-    .map((group) => ({
-      contractCode: group.contractCode,
-      disclosedOpenInterest: rankGroupRows(group).reduce((total, row) => {
-        const long = Number(row.long);
-        const short = Number(row.short);
-        return total + (Number.isFinite(long) ? long : 0) + (Number.isFinite(short) ? short : 0);
-      }, 0),
-    }))
-    .filter((item) => item.disclosedOpenInterest > 0)
-    .sort((left, right) => right.disclosedOpenInterest - left.disclosedOpenInterest || left.contractCode.localeCompare(right.contractCode));
-  return candidates[0]?.contractCode || (rankData?.groups || []).find(group => group.productCode === productCode && group.date === targetDate && rankGroupHasContent(group))?.contractCode || null;
+  return rankData?.mainContracts?.[productCode]?.[targetDate] ?? null;
 }
 
 function rankResolvedContract(productCode, date, contractCode) {
@@ -528,7 +516,7 @@ function rankPageMarkup() {
   const dateOptions = dates.map((item) => ({ value: item, label: item }));
   const productOptions = rankProducts().map((item) => ({ value: item.code, label: item.code + " · " + item.name }));
   const coverage = rankCoverage(product?.code, rankState.date);
-  return '<section class="futures-position-rank-page" data-ready="false"><div class="position-rank-toolbar">' + rankSelectMarkup("position-rank-product", "品种", productOptions, product?.code || "") + rankSelectMarkup("position-rank-date", "交易日", dateOptions, rankState.date) + rankSelectMarkup("position-rank-contract", "合约范围", contracts, rankState.contractCode) + rankMemberMarkup(members, rankState.member, rankState.memberSearch) + '<p class="position-rank-status' + (coverage?.status === "source_unavailable" || coverage?.status === "parse_error" ? " is-error" : "") + '">' + rankStatusText(coverage, product) + '</p></div><div class="position-rank-layout"><div class="position-rank-table-mount"><div class="position-rank-table-layout">' + (product && rankState.date ? rankTableMarkup(product, rankState.date, rankState.contractCode, "") + rankNetTableMarkup(product, rankState.date, rankState.contractCode) : '<p class="position-rank-note">暂无持仓龙虎榜数据。</p>') + '</div></div>' + rankChartMarkup(product || { code: "", name: "" }, rankState.contractCode, rankState.member) + '</div><p class="position-rank-note">口径：公开日交易排名仅披露达到门槛的合约前20名；主力合约按所选交易日龙虎榜披露多空持仓合计最高的合约确定。净持仓龙虎榜仅纳入同时披露多头和空头数量的席位；净持仓及增减分别为多头减空头、多头增减减空头增减。全部已披露合约按实际披露合约汇总，并显示席位的披露合约数。历史图按一个席位显示多头、空头和“披露净持仓（多减空）”；该净值不代表席位全市场真实持仓。</p></section>';
+  return '<section class="futures-position-rank-page" data-ready="false"><div class="position-rank-toolbar">' + rankSelectMarkup("position-rank-product", "品种", productOptions, product?.code || "") + rankSelectMarkup("position-rank-date", "交易日", dateOptions, rankState.date) + rankSelectMarkup("position-rank-contract", "合约范围", contracts, rankState.contractCode) + rankMemberMarkup(members, rankState.member, rankState.memberSearch) + '<p class="position-rank-status' + (coverage?.status === "source_unavailable" || coverage?.status === "parse_error" ? " is-error" : "") + '">' + rankStatusText(coverage, product) + '</p></div><div class="position-rank-layout"><div class="position-rank-table-mount"><div class="position-rank-table-layout">' + (product && rankState.date ? rankTableMarkup(product, rankState.date, rankState.contractCode, "") + rankNetTableMarkup(product, rankState.date, rankState.contractCode) : '<p class="position-rank-note">暂无持仓龙虎榜数据。</p>') + '</div></div>' + rankChartMarkup(product || { code: "", name: "" }, rankState.contractCode, rankState.member) + '</div><p class="position-rank-note">口径：公开日交易排名仅披露达到门槛的合约前20名；主力采用前一交易日盘后确定的合约，选中合约须有当日披露。净持仓龙虎榜仅纳入同时披露多头和空头数量的席位；净持仓及增减分别为多头减空头、多头增减减空头增减。全部已披露合约按实际披露合约汇总，并显示席位的披露合约数。历史图按一个席位显示多头、空头和“披露净持仓（多减空）”；该净值不代表席位全市场真实持仓。</p></section>';
 }
 
 function rankSyncShellMeta() {

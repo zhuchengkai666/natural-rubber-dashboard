@@ -7,7 +7,8 @@ export function rankGroupHasContent(group) {
 
 export function availableRankDates(data, productCode, contractCode = "ALL") {
   return [...new Set((data?.groups || []).filter(group => group.productCode === productCode &&
-    (["ALL", "MAIN"].includes(contractCode) || group.contractCode === contractCode) &&
+    (contractCode === "ALL" || group.contractCode === (contractCode === "MAIN"
+      ? data?.mainContracts?.[productCode]?.[group.date] : contractCode)) &&
     /^\d{4}-\d{2}-\d{2}$/.test(group.date) && rankGroupHasContent(group)).map(group => group.date))].sort().reverse();
 }
 

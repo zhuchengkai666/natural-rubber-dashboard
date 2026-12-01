@@ -18,6 +18,7 @@ const routeMeta = {
   korea_butadiene: { title: '韩国丁二烯进出口', kicker: 'SYNTHETIC / KOREA BD', description: '', synthetic: true },
   china_synthetic_rubber: { title: '中国合成橡胶进出口', kicker: 'SYNTHETIC / CHINA BR + SBR', description: '', synthetic: true },
   korea_synthetic_rubber: { title: '韩国合成橡胶进出口', kicker: 'SYNTHETIC / KOREA BR + SBR', description: '', synthetic: true },
+  price_spread: { title: '价格/价差', kicker: 'PRICE / SPREAD', description: '切换主连、现货价、月差或基差，对比日度季节性走势。' },
   futures_rubber: { title: "月差/持仓", kicker: "01 / FUTURES RUBBER", description: "用天然橡胶、20号胶和丁二烯橡胶的日度月差与持仓序列观察季节性。" },
   futures_position_rank: { title: "持仓龙虎榜", kicker: "02 / POSITION RANK", description: "仅展示 RU、NR、BR 各合约前 20 名会员的多空持仓及日增减，缺失数据不补零。" },
   weather_history: { title: "历史天气情况", kicker: "03 / WEATHER TRACKING", description: "" },
@@ -189,6 +190,7 @@ function shellMarkup(route) {
   const isWeatherDriver = route.primary === "weather_driver_detection";
   const isDemand = route.primary === "demand_indicator_summary";
   const isIndicatorSummary = isDemand || route.primary === "synthetic_indicator_summary";
+  const isPriceSpread = route.primary === "price_spread";
   const pageTitle = route.selected ? route.selected.label : meta.title;
   const pageDescription = route.primary === "custom_analysis" && route.selected
     ? "按已保存的 DuckDB 指标和公式实时生成折线图。"
@@ -201,9 +203,9 @@ function shellMarkup(route) {
   const introNote = isWeatherHistory ? "LOCAL / LATEST FILE" : isWeatherDriver ? "基于已同步图表" : isCustom ? "DUCKDB / FORMULA / LINE" : isPositionRank ? "DAILY / LONG / SHORT / NET" : "MONTHLY / YTD / YOY";
   const introStamp = isWeatherDriver
     ? '<div class="intro-stamp weather-driver-actions"><small data-weather-last-updated>最后成功更新：读取中</small><small data-weather-refresh-status role="status" aria-live="polite"></small></div>'
-    : isIndicatorSummary ? '' : '<div class="intro-stamp"><span>UNIT</span><strong>' + introUnit + '</strong><small>' + introNote + '</small></div>';
-  const headerMarkup = isWeatherHistory ? '' : '<header class="topbar"><div class="breadcrumb"><span>' + (isWeatherDriver ? 'WEATHER' : isDemand ? 'CHINA DEMAND' : isIndicatorSummary ? 'SYNTHETIC' : isPositionRank ? 'FUTURES' : 'CN CUSTOMS') + '</span><i>/</i><span>' + meta.kicker + '</span></div>' +
-    (isIndicatorSummary ? '' : '<div class="topbar-meta"><span class="update-dot"></span><span>' + (isWeatherDriver ? '最后更新' : isCustom ? '数据方式' : isPositionRank ? '最新交易日' : '最新月份') + '</span><strong' + (isWeatherDriver ? ' data-weather-header-updated' : '') + '>' + latestHeader + '</strong></div>') + '</header>';
+    : isIndicatorSummary || isPriceSpread ? '' : '<div class="intro-stamp"><span>UNIT</span><strong>' + introUnit + '</strong><small>' + introNote + '</small></div>';
+  const headerMarkup = isWeatherHistory ? '' : '<header class="topbar"><div class="breadcrumb"><span>' + (isWeatherDriver ? 'WEATHER' : isDemand ? 'CHINA DEMAND' : isIndicatorSummary ? 'SYNTHETIC' : isPositionRank ? 'FUTURES' : isPriceSpread ? 'MARKET' : 'CN CUSTOMS') + '</span><i>/</i><span>' + meta.kicker + '</span></div>' +
+    (isIndicatorSummary || isPriceSpread ? '' : '<div class="topbar-meta"><span class="update-dot"></span><span>' + (isWeatherDriver ? '最后更新' : isCustom ? '数据方式' : isPositionRank ? '最新交易日' : '最新月份') + '</span><strong' + (isWeatherDriver ? ' data-weather-header-updated' : '') + '>' + latestHeader + '</strong></div>') + '</header>';
   const introMarkup = isWeatherHistory ? '' : '<section class="page-intro"><div><p class="eyebrow">' + dashboardEscapeHtml(pageKicker) + '</p><h1>' + dashboardEscapeHtml(pageTitle) + '</h1><p class="page-description">' + dashboardEscapeHtml(pageDescription) + '</p></div>' + introStamp + '</section>';
   return '<div class="app-shell">' +
     '<aside class="sidebar"><a class="brand" href="#futures_rubber"><span class="brand-mark">R</span><span><strong>RUBBER</strong><small>RUBBER DATA DASHBOARD</small></span></a>' +
@@ -214,6 +216,7 @@ function shellMarkup(route) {
 
 function renderPage(route) {
   if (routeMeta[route.primary]?.synthetic) return '<section class="synthetic-trade-page-host" aria-label="' + dashboardEscapeHtml(routeMeta[route.primary].title) + '"><div class="data-loading">正在读取进出口数据…</div></section>';
+  if (route.primary === "price_spread") return '<section class="price-spread-page-host" aria-label="价格与价差"><div class="data-loading">正在读取价格与价差指标…</div></section>';
   if (route.primary === "futures_rubber") return futuresRubberPage();
   if (route.primary === "futures_position_rank") return futuresPositionRankPage();
   if (route.primary === "weather_history") return '<section class="weather-history-page-host" aria-label="历史天气情况"><img data-weather-original data-clipboard-src="/api/weather/latest-image?format=png" src="./weather-history.jpg?v=' + Date.now() + '" alt="最新CPC橡胶天气日报" loading="eager"></section>';
@@ -308,7 +311,7 @@ function render() {
   const route = getRoute();
   app.innerHTML = shellMarkup(route);
   bindNavigation();
-  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary"].includes(route.primary)
+  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary","price_spread"].includes(route.primary)
       ? routeMeta[route.primary].title + '｜RUBBER DASHBOARD'
       : route.primary === "futures_rubber"
       ? "月差/持仓｜RUBBER DASHBOARD"
