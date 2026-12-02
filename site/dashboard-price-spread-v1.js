@@ -63,7 +63,23 @@ async function mount() {
     function showGroup() {
       lastGroup = type.value;
       const entries = choices(lastGroup);
-      metric.replaceChildren(...entries.map(item=>new Option(item.title,item.chartId.slice(prefix.length))));
+      const options = [];
+      const groups = new Map();
+      for (const item of entries) {
+        const option = new Option(item.title,item.chartId.slice(prefix.length));
+        if (!item.optionGroup) {
+          options.push(option);
+          continue;
+        }
+        if (!groups.has(item.optionGroup)) {
+          const group = document.createElement("optgroup");
+          group.label = item.optionGroup;
+          groups.set(item.optionGroup,group);
+          options.push(group);
+        }
+        groups.get(item.optionGroup).append(option);
+      }
+      metric.replaceChildren(...options);
       if (entries.some(item=>item.chartId===prefix+selected[lastGroup])) metric.value = selected[lastGroup];
       render();
     }
