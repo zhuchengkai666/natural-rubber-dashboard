@@ -1,5 +1,6 @@
-import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20260914a";
+import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20261202zero";
 import { availableRankDates, availableRankContracts, rankDateAfterLoad } from "./dashboard-position-rank-dates-v1.js?v=20261130a";
+import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from "./value-axis-zero.js?v=20261202a";
 
 const rankApp = document.querySelector("#app");
 let rankData = null;
@@ -366,6 +367,7 @@ function rankPriceAxis(values, top, innerHeight) {
   const low = Math.floor((min - step * .1) / step) * step;
   const high = Math.ceil((max + step * .1) / step) * step;
   return {
+    min: low, max: high,
     y: (value) => top + (high - value) * innerHeight / (high - low),
     ticks: Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) => high - i * step),
   };
@@ -456,6 +458,21 @@ function rankRenderSvg(stage, points) {
   if (!svg || (!values.length && !hasPrice)) {
     if (tooltip) tooltip.style.display = "none";
     return;
+  }
+  const emphasized = [];
+  for (const [side, low, high, scale, axisTicks] of [['left',min,max,y,ticks],
+    ...(priceAxis ? [['right',priceAxis.min,priceAxis.max,priceAxis.y,priceAxis.ticks]] : [])]) {
+    if (!isInteriorZero(low,high)) continue;
+    const yy = scale(0);
+    const tickIndex = axisTicks.findIndex(tick=>Math.abs(scale(tick)-yy)<0.01);
+    const oldLine = [...svg.querySelectorAll('.grid-line')].find(line=>Math.abs(Number(line.getAttribute('y1'))-yy)<0.06);
+    const tickLabel = side==='left' ? oldLine?.nextElementSibling : svg.querySelectorAll('.price-axis-text')[tickIndex];
+    if (tickIndex >= 0) tickLabel?.setAttribute('style',zeroTickStyle);
+    if (emphasized.some(pos=>Math.abs(pos-yy)<0.01)) continue;
+    emphasized.push(yy);
+    const line = oldLine || document.createElementNS('http://www.w3.org/2000/svg','line');
+    for (const [key,value] of Object.entries({x1:left,x2:plotRight,y1:yy,y2:yy,...zeroLineAttributes(side)})) line.setAttribute(key,value);
+    if (!oldLine) svg.insertBefore(line,svg.querySelector('.series-line'));
   }
   const crosshair = document.createElementNS("http://www.w3.org/2000/svg", "line");
   crosshair.setAttribute("class", "crosshair");

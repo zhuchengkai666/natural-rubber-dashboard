@@ -9,6 +9,8 @@
  * - the final cropped SVG viewBox
  */
 
+import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from '../value-axis-zero.js?v=20261202a';
+
 export const CHART_TEMPLATE = Object.freeze({
   width: 520,
   height: 300,
@@ -86,6 +88,20 @@ function makeAxis(values, targetTicks, symmetric) {
 function axisTicks(axis) {
   const count = Math.max(1, Math.round((axis.max - axis.min) / axis.step));
   return Array.from({ length: count + 1 }, (_, index) => Number((axis.min + axis.step * index).toFixed(6)));
+}
+
+function appendValueGrid(grid, valueAxis, margin, width, yValue) {
+  const emphasize = isInteriorZero(valueAxis.min, valueAxis.max);
+  axisTicks(valueAxis).forEach((tick) => {
+    const zero = tick === 0 && emphasize;
+    const yPos = yValue(tick);
+    grid.appendChild(svgElement('line', {x1:margin.left,x2:width-margin.right,y1:yPos,y2:yPos,
+      class:'chart-grid-line', ...(zero ? zeroLineAttributes() : {})}));
+    const label = svgElement('text', {x:margin.left-8,y:yPos+3,'text-anchor':'end',class:'chart-axis-label',
+      ...(zero ? {style:zeroTickStyle} : {})});
+    label.textContent = formatAxis(tick, valueAxis.step);
+    grid.appendChild(label);
+  });
 }
 
 function formatAxis(value, step = null) {
@@ -242,13 +258,7 @@ export function renderSeasonalChart({ svg, stage, tooltip, legend, series, compa
   svg.innerHTML = "";
 
   const grid = svgElement("g", { "aria-hidden": "true" });
-  axisTicks(valueAxis).forEach((tick) => {
-    const yPos = yValue(tick);
-    grid.appendChild(svgElement("line", { x1: margin.left, x2: width - margin.right, y1: yPos, y2: yPos, class: "chart-grid-line" }));
-    const label = svgElement("text", { x: margin.left - 8, y: yPos + 3, "text-anchor": "end", class: "chart-axis-label" });
-    label.textContent = formatAxis(tick, valueAxis.step);
-    grid.appendChild(label);
-  });
+  appendValueGrid(grid, valueAxis, margin, width, yValue);
 
   for (let month = minMonth; month <= maxMonth; month += 1) {
     const xPos = x(month - 1);
@@ -265,7 +275,9 @@ export function renderSeasonalChart({ svg, stage, tooltip, legend, series, compa
     grid.appendChild(label);
   });
   grid.appendChild(svgElement("line", { x1: width - margin.right, x2: width - margin.right, y1: margin.top, y2: height - margin.bottom, class: "chart-right-axis" }));
-  grid.appendChild(svgElement("line", { x1: margin.left, x2: width - margin.right, y1: yYoy(0), y2: yYoy(0), class: "chart-zero-line" }));
+  if (!isInteriorZero(valueAxis.min, valueAxis.max) || Math.abs(yValue(0)-yYoy(0)) > 0.01) {
+    grid.appendChild(svgElement("line", { x1: margin.left, x2: width - margin.right, y1: yYoy(0), y2: yYoy(0), class: "chart-zero-line" }));
+  }
   svg.appendChild(grid);
 
   const bars = svgElement("g", { "aria-hidden": "true" });
@@ -534,13 +546,7 @@ export function renderDailySeasonalChart({
   svg.innerHTML = "";
 
   const grid = svgElement("g", { "aria-hidden": "true" });
-  axisTicks(valueAxis).forEach((tick) => {
-    const yPos = yValue(tick);
-    grid.appendChild(svgElement("line", { x1: margin.left, x2: width - margin.right, y1: yPos, y2: yPos, class: "chart-grid-line" }));
-    const label = svgElement("text", { x: margin.left - 8, y: yPos + 3, "text-anchor": "end", class: "chart-axis-label" });
-    label.textContent = formatAxis(tick, valueAxis.step);
-    grid.appendChild(label);
-  });
+  appendValueGrid(grid, valueAxis, margin, width, yValue);
 
   const timelineMeta = values.find((item) => Number.isFinite(Number(item?.timelineAxisStartYear)));
   const latestGroup = groups[groups.length - 1];

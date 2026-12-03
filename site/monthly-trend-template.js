@@ -1,4 +1,6 @@
 // Continuous calendar-month template. The data client still owns scalar caching.
+import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from './value-axis-zero.js?v=20261202a';
+
 export const TREND_TEMPLATE = 'monthly-trend';
 const colors = ['#92989e', '#438bc4', '#c57934'];
 const valid = v => v !== null && v !== undefined && Number.isFinite(v);
@@ -90,6 +92,7 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
     domains[axis]=trendDomain(values);
   }
   const y=(value,axis)=>{const [lo,hi]=domains[axis]||[0,1];return B-(value-lo)/(hi-lo)*(B-T);};
+  const zeros=Object.entries(domains).filter(([,d])=>isInteriorZero(...d)).map(([axis])=>({axis,yy:y(0,axis)}));
   const defs=add('defs'), clip=add('clipPath',{id:'trend-clip-'+(svg.dataset.clipId ||= Math.random().toString(36).slice(2))},'',defs);
   add('rect',{x:L,y:T,width:R-L,height:B-T},'',clip);
   const plot=add('g',{'clip-path':`url(#${clip.id})`});
@@ -100,10 +103,12 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
   }
   for(let i=0;i<=5;i++){
     const yy=T+(B-T)*i/5;
-    add('line',{x1:L,x2:R,y1:yy,y2:yy,stroke:'#e7ebee'});
+    if(!zeros.some(z=>Math.abs(z.yy-yy)<0.01))add('line',{x1:L,x2:R,y1:yy,y2:yy,stroke:'#e7ebee'});
     for(const [axis,[lo,hi]] of Object.entries(domains)) {
       const unit=lines.find(l=>l.axis===axis)?.unit;
-      label(axis==='left'?L-9:R+9,yy+4,(hi-(hi-lo)*i/5).toLocaleString('zh-CN',{maximumFractionDigits:2})+(unit==='%'?'%':''),axis==='left'?'end':'start');
+      const tick=hi-(hi-lo)*i/5;
+      const tickLabel=label(axis==='left'?L-9:R+9,yy+4,tick.toLocaleString('zh-CN',{maximumFractionDigits:2})+(unit==='%'?'%':''),axis==='left'?'end':'start');
+      if(zeros.some(z=>z.axis===axis&&Math.abs(z.yy-yy)<0.01))tickLabel.setAttribute('style',zeroTickStyle);
     }
   }
   for(const axis of Object.keys(domains))label(axis==='left'?L:R,14,(axis==='left'?'左轴 ':'右轴 ')+(lines.find(l=>l.axis===axis)?.unit||''),axis==='left'?'start':'end');
@@ -112,6 +117,9 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
     if((m-start)%tickStep===0)label(x(m),B+21,String(m%12+1));
     if(m%12===0 || m===start){add('line',{x1:x(m),x2:x(m),y1:T,y2:B,stroke:'#d4dce3','stroke-dasharray':'3 4'});label(x(m)+4,B+43,String(Math.floor(m/12)),'start');}
   }
+  zeros.forEach(({axis,yy},i)=>{
+    if(!zeros.slice(0,i).some(z=>Math.abs(z.yy-yy)<0.01))add('line',{x1:L,x2:R,y1:yy,y2:yy,...zeroLineAttributes(axis)},'',plot);
+  });
   lines.forEach(line=>{
     let path='',last=null;
     for(const p of line.points){const m=monthIndex(p.date);if(!valid(p.value)){last=null;continue;}path+=(last!==null&&m===last+1?'L':'M')+x(m)+','+y(p.value,line.axis);last=m;}

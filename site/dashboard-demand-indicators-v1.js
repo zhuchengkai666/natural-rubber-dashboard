@@ -1,5 +1,5 @@
-import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261123d';
-import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261123d';
+import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261202zero';
+import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261202zero';
 import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261127e';
 
 const summaries = {

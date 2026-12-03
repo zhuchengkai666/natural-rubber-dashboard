@@ -1,14 +1,14 @@
 import {
   renderDailySeasonalChart,
   renderSeasonalChart,
-} from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261019a";
+} from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261202zero";
 
 // Different cache-busting URLs must share registrations with the page editor.
 const runtimeKey = Symbol.for('rubber.dashboard.chart-runtime.v2');
 const runtimeState = window[runtimeKey] ||= {registry:new WeakMap(),activeCards:new Map(),watchersInstalled:false};
 const editableChartRegistry = runtimeState.registry;
-import { requestChartSeries, systemChartDefinitions, chartTemplateOptions, chartTooltipModel } from './dashboard-chart-data-v1.js?v=20261123d';
-import { renderMonthlyTrend, TREND_TEMPLATE } from './monthly-trend-template.js?v=20261123d';
+import { requestChartSeries, systemChartDefinitions, chartTemplateOptions, chartTooltipModel } from './dashboard-chart-data-v1.js?v=20261202zero';
+import { renderMonthlyTrend, TREND_TEMPLATE } from './monthly-trend-template.js?v=20261202zero';
 const activeCards = runtimeState.activeCards;
 
 function cleanDefinition(card, definition = {}) {
