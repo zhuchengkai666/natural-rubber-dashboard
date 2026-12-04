@@ -1,9 +1,9 @@
 import "./dashboard-navigation-v1.js?v=20261130c";
 import "./_dashboard-core.js?v=20261130c";
-import "./dashboard-price-spread-v1.js?v=20261202zero";
-import "./dashboard-synthetic-trade-v1.js?v=20261202zero";
-import "./dashboard-producer-country-v1.js?v=20261202zero";
-import "./dashboard-international-demand-v1.js?v=20261202zero";
-import "./dashboard-latex-diversion-v1.js?v=20261202zero";
-import "./dashboard-demand-indicators-v1.js?v=20261202zero";
+import "./dashboard-price-spread-v1.js?v=20261203shade";
+import "./dashboard-synthetic-trade-v1.js?v=20261203shade";
+import "./dashboard-producer-country-v1.js?v=20261203shade";
+import "./dashboard-international-demand-v1.js?v=20261203shade";
+import "./dashboard-latex-diversion-v1.js?v=20261203shade";
+import "./dashboard-demand-indicators-v1.js?v=20261203shade";
 import "./dashboard-futures-position-rank-v1.js?v=20261202zero";

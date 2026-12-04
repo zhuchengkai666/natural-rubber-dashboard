@@ -1,5 +1,5 @@
 import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261202zero";
-import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261202zero";
+import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261203shade";
 
 const internationalDemandApp = document.querySelector("#app");
 const demandCountryConfigs = [

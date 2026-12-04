@@ -19,7 +19,8 @@ export function trendQueries(chart) {
     if(a.type==='horizontal') {if(a.value===''||a.value==null||!Number.isFinite(Number(a.value)))throw Error('水平虚线请填写有效数值');}
     else {
       if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(a.start||''))throw Error('标注请选择开始月份');
-      if(['shade','box'].includes(a.type)&&(!/^\d{4}-(0[1-9]|1[0-2])$/.test(a.end||'')||a.end<a.start))throw Error('标注结束月份无效或早于开始月份');
+      const followLatest=a.type==='shade'&&!a.end;
+      if(!followLatest&&['shade','box'].includes(a.type)&&(!/^\d{4}-(0[1-9]|1[0-2])$/.test(a.end||'')||a.end<a.start))throw Error('标注结束月份无效或早于开始月份');
     }
   }
   return entries.map(([alias,id])=>({bindings:{[alias]:id},bindingFilters:{[alias]:chart.bindingFilters?.[alias]||{}},expression:alias,unit:'',startDate:chart.startDate,endDate:chart.endDate,template:'monthly'}));
@@ -83,6 +84,10 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
   const lines=payload.lines, dates=payload.points.map(p=>monthIndex(p.date)).filter(Number.isFinite);
   if(!dates.length) return;
   const start=Math.min(...dates),end=Math.max(...dates),span=Math.max(1,end-start),step=(R-L)/span;
+  const latest=payload.points.reduce((best,p)=>{
+    const month=monthIndex(p.date);
+    return valid(p.value)&&Number.isFinite(month)?Math.max(best,month):best;
+  },-Infinity);
   const x=m=>L+(m-start)/span*(R-L);
   const domains={};
   for(const axis of ['left','right']) {
@@ -97,8 +102,11 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
   add('rect',{x:L,y:T,width:R-L,height:B-T},'',clip);
   const plot=add('g',{'clip-path':`url(#${clip.id})`});
   for(const a of payload.annotations.filter(a=>['shade','box'].includes(a.type))) {
-    const left=x(monthIndex(a.start))-step/2,right=x(monthIndex(a.end))+step/2;
-    add('rect',{x:left,y:T+2,width:Math.max(0,right-left),height:B-T-4,fill:a.type==='shade'?'#91a8bb':'none','fill-opacity':0.18,stroke:a.type==='box'?'#d9534f':'none','stroke-width':2,'stroke-dasharray':'8 5'},'',plot);
+    const from=monthIndex(a.start),through=a.type==='shade'&&!a.end?latest:monthIndex(a.end);
+    if(!Number.isFinite(from)||!Number.isFinite(through)||through<from)continue;
+    const left=x(from)-step/2,right=x(through)+step/2;
+    add('rect',{x:left,y:T+2,width:Math.max(0,right-left),height:B-T-4,fill:a.type==='shade'?'#91a8bb':'none','fill-opacity':0.18,stroke:a.type==='box'?'#d9534f':'none','stroke-width':2,'stroke-dasharray':'8 5',
+      'data-trend-annotation':a.type,'data-annotation-start':a.start,'data-annotation-end':monthLabel(through)},'',plot);
     if(a.label && right>=L && left<=R)label(Math.max(L+6,left+6),T+17,a.label,'start');
   }
   for(let i=0;i<=5;i++){

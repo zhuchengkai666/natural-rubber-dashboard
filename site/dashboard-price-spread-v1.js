@@ -1,5 +1,5 @@
-import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261202zero";
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261202zero";
+import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261203shade";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261203shade";
 
 const app = document.querySelector("#app");
 const route = "price_spread";

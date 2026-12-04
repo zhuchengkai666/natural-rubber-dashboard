@@ -1,4 +1,4 @@
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261202zero";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261203shade";
 
 const futuresApp = document.querySelector("#app");
 let futuresData = null;
