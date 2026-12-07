@@ -1,5 +1,5 @@
-import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261202zero";
-import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261203shade";
+import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261204inventoryaxis";
+import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis";
 
 const tireApp = document.querySelector("#app");
 const tireDataPromise = fetch("./data/tire-export-data.json?v=20260907a", { cache: "no-store" })

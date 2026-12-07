@@ -407,17 +407,19 @@ function dailyTimelineCoordinate(year, month, day, startYear, startMonth, endYea
   return (date - start) / Math.max(end - start, 1);
 }
 
-function dailyPointDate(item) {
+function dailyPointDate(item, dayOfMonth) {
   const date = String(item?.date || "");
   const parts = date.split("-");
   const timelineCoordinate = Number(item?.timelineCoordinate);
+  const coordinate = (month, day) => dayOfMonth ? (Number(day) - 1) / 30
+    : Number.isFinite(timelineCoordinate) ? timelineCoordinate : dailyCalendarCoordinate(month, day);
   if (parts.length === 3) {
     return {
       date,
       year: Number(parts[0]),
       month: Number(parts[1]),
       day: Number(parts[2]),
-      coordinate: Number.isFinite(timelineCoordinate) ? timelineCoordinate : dailyCalendarCoordinate(parts[1], parts[2]),
+      coordinate: coordinate(parts[1], parts[2]),
     };
   }
   return {
@@ -425,7 +427,7 @@ function dailyPointDate(item) {
     year: Number(item?.year),
     month: Number(item?.month),
     day: Number(item?.day),
-    coordinate: Number.isFinite(timelineCoordinate) ? timelineCoordinate : dailyCalendarCoordinate(item?.month, item?.day),
+    coordinate: coordinate(item?.month, item?.day),
   };
 }
 
@@ -437,12 +439,21 @@ function dailyFormatValue(value, digits) {
   });
 }
 
-function dailyLinePath(points, x, y) {
+function dailyLinePath(points, x, y, valueFloor) {
+  let started = false;
   return points
-    .filter((point) => point.value !== null && Number.isFinite(point.value))
+    .filter((point) => Number.isFinite(point.value))
     .sort((left, right) => left.coordinate - right.coordinate)
-    .map((point, index) => (index === 0 ? "M " : " L ") + x(point.coordinate).toFixed(1) + " " + y(point.value).toFixed(1))
-    .join("");
+    .map((point) => {
+      if (point.value < valueFloor) {
+        started = false;
+        return "";
+      }
+      const command = (started ? " L " : " M ") + x(point.coordinate).toFixed(1) + " " + y(point.value).toFixed(1);
+      started = true;
+      return command;
+    })
+    .join("").trimStart();
 }
 
 function renderDailyLegend(container, groups) {
@@ -471,6 +482,9 @@ export function renderDailySeasonalChart({
   axisStartMonth = null,
   axisEndYear = null,
   axisEndMonth = null,
+  dayOfMonth = false,
+  visibleGroupCount = CHART_TEMPLATE.visibleYears,
+  valueFloor = -Infinity,
 }) {
   if (!svg) return;
   const values = Array.isArray(series) ? series : [];
@@ -499,7 +513,11 @@ export function renderDailySeasonalChart({
     if (left.order !== right.order) return left.order - right.order;
     return String(left.key).localeCompare(String(right.key));
   });
-  const visibleGroups = groups.slice(-CHART_TEMPLATE.visibleYears);
+  const visibleGroups = groups.slice(-visibleGroupCount);
+  if (dayOfMonth) {
+    const paletteYears = Object.keys(CHART_TEMPLATE.colors).slice(-visibleGroups.length);
+    visibleGroups.forEach((group, index) => { group.colorYear = paletteYears[index]; });
+  }
   const config = dailyTemplateConfig(template);
   const margin = config.margin;
   const { width, height } = config;
@@ -512,7 +530,7 @@ export function renderDailySeasonalChart({
       group.key,
       group.items
         .map((item) => {
-          const date = dailyPointDate(item);
+          const date = dailyPointDate(item, dayOfMonth);
           return { ...date, value: dailyPointValue(item) };
         })
         .filter((item) => Number.isFinite(item.coordinate)),
@@ -524,8 +542,8 @@ export function renderDailySeasonalChart({
   const rawMinCoordinate = observedPoints.length ? Math.min(...observedPoints.map((point) => point.coordinate)) : 0;
   const rawMaxCoordinate = observedPoints.length ? Math.max(...observedPoints.map((point) => point.coordinate)) : 1;
   const minimumSpan = 1 / 366;
-  let domainMin = (fullYear || useCrossYear) ? 0 : rawMinCoordinate;
-  let domainMax = (fullYear || useCrossYear) ? 1 : rawMaxCoordinate;
+  let domainMin = (dayOfMonth || fullYear || useCrossYear) ? 0 : rawMinCoordinate;
+  let domainMax = (dayOfMonth || fullYear || useCrossYear) ? 1 : rawMaxCoordinate;
   if (domainMax - domainMin < minimumSpan) {
     const center = (domainMin + domainMax) / 2;
     domainMin = Math.max(0, center - minimumSpan / 2);
@@ -536,7 +554,8 @@ export function renderDailySeasonalChart({
     }
   }
   const domainSpan = Math.max(domainMax - domainMin, 1e-9);
-  const axisValues = observedPoints.map((item) => item.value);
+  // A chart-only cutoff: use reported dates and retain the raw value in hover.
+  const axisValues = observedPoints.filter((point) => point.value >= valueFloor).map((point) => point.value);
   const valueAxis = makeAxis(axisValues, 5, false);
   const x = (coordinate) => margin.left + Math.max(0, Math.min(1, (coordinate - domainMin) / domainSpan)) * innerWidth;
   const yValue = (value) => margin.top + innerHeight - ((value - valueAxis.min) / Math.max(valueAxis.max - valueAxis.min, 1e-9)) * innerHeight;
@@ -562,7 +581,11 @@ export function renderDailySeasonalChart({
   const effectiveAxisEndYear = Number.isFinite(Number(axisEndYear)) ? Number(axisEndYear) : Number.isFinite(Number(timelineMeta?.timelineAxisEndYear)) ? Number(timelineMeta.timelineAxisEndYear) : inferredEndYear;
   const effectiveAxisEndMonth = Number.isFinite(Number(axisEndMonth)) ? Number(axisEndMonth) : Number.isFinite(Number(timelineMeta?.timelineAxisEndMonth)) ? Number(timelineMeta.timelineAxisEndMonth) : inferredEndMonth;
   const calendarTicks = [];
-  if (
+  if (dayOfMonth) {
+    for (let day = 1; day <= 31; day += 1) {
+      calendarTicks.push({ coordinate: (day - 1) / 30, label: String(day) });
+    }
+  } else if (
     useCrossYear &&
     [effectiveAxisStartYear, effectiveAxisStartMonth, effectiveAxisEndYear, effectiveAxisEndMonth].every((value) => Number.isFinite(Number(value)))
   ) {
@@ -609,8 +632,17 @@ export function renderDailySeasonalChart({
   const lines = svgElement("g", { "aria-hidden": "true" });
   visibleGroups.forEach((group, index) => {
     const className = index === visibleGroups.length - 1 ? "chart-series current" : index === visibleGroups.length - 2 ? "chart-series comparison" : "chart-series";
+    const groupPoints = pointsByGroup.get(group.key) || [];
+    if (dayOfMonth) {
+      const observed = groupPoints.filter(point => Number.isFinite(point.value) && point.value >= valueFloor);
+      if (observed.length === 1) {
+        const point = observed[0];
+        lines.appendChild(svgElement("circle", { cx: x(point.coordinate), cy: yValue(point.value), r: 3.5,
+          fill: yearColor(group.colorYear), class: className }));
+      }
+    }
     lines.appendChild(svgElement("path", {
-      d: dailyLinePath(pointsByGroup.get(group.key) || [], x, yValue),
+      d: dailyLinePath(groupPoints, x, yValue, valueFloor),
       fill: "none",
       stroke: yearColor(group.colorYear),
       class: className,
@@ -647,13 +679,15 @@ export function renderDailySeasonalChart({
       );
       const sameDay = groupPoint && groupPoint.value !== null && Math.abs(groupPoint.coordinate - nearest.coordinate) < 0.004;
       return '<div class="tooltip-row"><span style="color:' + yearColor(group.colorYear) + '">' + String(group.label) + '</span><span class="tooltip-value">' +
-        (sameDay ? dailyFormatValue(groupPoint.value, valueDigits) + (tooltipUnit ? " " + tooltipUnit : "") : "-") +
+        (sameDay ? dailyFormatValue(groupPoint.value, valueDigits) + (tooltipUnit ? " " + tooltipUnit : "") +
+          (groupPoint.value < valueFloor ? "（未绘制）" : "") : "-") +
         "</span></div>";
     }).join("");
-    const tooltipDate = nearest.date || (String(nearest.year) + "-" + String(nearest.month).padStart(2, "0") + "-" + String(nearest.day).padStart(2, "0"));
+    const tooltipDate = dayOfMonth ? `${nearest.day} 日`
+      : nearest.date || (String(nearest.year) + "-" + String(nearest.month).padStart(2, "0") + "-" + String(nearest.day).padStart(2, "0"));
     tooltip.innerHTML = '<div class="tooltip-title">' + tooltipDate + "</div>" + rows;
     tooltip.style.display = "block";
-    positionChartTooltip(tooltip, stage, event, 210, 118);
+    positionChartTooltip(tooltip, stage, event, dayOfMonth ? 280 : 210, 118);
   };
 
   svg.onpointerleave = () => {

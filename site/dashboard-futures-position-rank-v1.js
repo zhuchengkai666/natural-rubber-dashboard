@@ -1,4 +1,4 @@
-import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20261202zero";
+import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20261204inventoryaxis";
 import { availableRankDates, availableRankContracts, rankDateAfterLoad } from "./dashboard-position-rank-dates-v1.js?v=20261130a";
 import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from "./value-axis-zero.js?v=20261202a";
 

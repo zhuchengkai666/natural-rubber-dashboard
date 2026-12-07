@@ -1,4 +1,4 @@
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261203shade";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis";
 
 const futuresApp = document.querySelector("#app");
 let futuresData = null;
@@ -6,6 +6,7 @@ let futuresDataPromise = null;
 let futuresRefreshPromise = null;
 const FUTURES_MIN_SPREAD_OPEN_INTEREST = 300;
 const MAIN_NEXT_SPREAD = "__MAIN_NEXT__";
+const BR_BUTTERFLY_CHART = "futures:butterfly:BR";
 const COMBINED_POSITION_CODE = "RU+NR";
 const COMBINED_POSITION_LABEL = "RU+NR合计";
 const COMBINED_POSITION_COMPONENTS = ["RU", "NR"];
@@ -132,6 +133,10 @@ futuresStyle.textContent = `
   width: 20px;
   height: 2px;
 }
+.futures-butterfly-card .futures-chart-legend {
+  flex-wrap: wrap !important;
+  height: auto !important;
+}
 .futures-chart-stage {
   position: relative;
   min-height: 420px !important;
@@ -190,12 +195,19 @@ futuresStyle.textContent = `
   padding: 11px 14px 7px;
   border-bottom: 0;
 }
+.futures-small-chart-card .country-chart-header > .futures-chart-title {
+  flex: 1 1 auto;
+}
+.futures-small-chart-card .country-chart-header > [data-system-series-status]:empty {
+  display: none;
+}
 .futures-small-chart-card .country-chart-header h2 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
 }
 .futures-small-chart-card .country-chart-meta {
+  order: 1;
   display: flex;
   gap: 10px;
   margin-top: 6px;
@@ -312,12 +324,13 @@ function spreadChartId(product, spread) {
   return "futures:spread:" + product.code + ":" + spread.code;
 }
 
-function chartMarkup(title, unit, className, large = false, seriesId = title) {
+function chartMarkup(title, unit, className, large = false, seriesId = title, subtitle = "DAILY SEASONAL / RECENT 6 YEARS") {
   const cardClass = large ? "country-chart futures-large-chart-card " : "country-chart futures-small-chart-card ";
   const headerClass = large ? "futures-chart-header" : "country-chart-header";
   return '<article class="' + cardClass + className + '" data-series-id="' + futuresEscape(seriesId) + '" data-chart-type="daily-seasonal" data-chart-size="' + (large ? 'four-fifths' : 'third') + '">' +
     '<header class="' + headerClass + '">' +
-      '<div class="futures-chart-title"><h2 class="futures-card-title">' + futuresEscape(title) + '</h2><p class="futures-card-subtitle">DAILY SEASONAL / RECENT 6 YEARS</p></div>' +
+      '<div class="futures-chart-title"><h2 class="futures-card-title">' + futuresEscape(title) + '</h2>' +
+        (subtitle ? '<p class="futures-card-subtitle">' + futuresEscape(subtitle) + '</p>' : '') + '</div>' +
       '<div class="country-chart-meta"><span>单位 / ' + futuresEscape(unit) + '</span><span>日度值</span></div>' +
     '</header>' +
     '<div class="country-chart-legend futures-chart-legend" aria-label="图例"></div>' +
@@ -640,7 +653,9 @@ function renderSpreadSmallCards(host) {
   const mount = host.querySelector(".futures-small-groups");
   if (!mount || mount.dataset.ready === "true") return;
   const groups = (futuresData.products || []).map((product) => {
-    const rankedCodes = (product.topSpreads || []).map((item) => item.code);
+    const rankedCodes = product.code === "RU"
+      ? ["RU1-5", "RU5-9", "RU9-1"]
+      : (product.topSpreads || []).map((item) => item.code);
     const ranked = rankedCodes.map((code) => product.spreads.find((item) => item.code === code)).filter(Boolean)
       .sort((left, right) => left.nearMonth - right.nearMonth || left.farMonth - right.farMonth || String(left.code).localeCompare(String(right.code)));
     const rolling = mainNextSpread(product);
@@ -651,6 +666,7 @@ function renderSpreadSmallCards(host) {
       '<div class="futures-product-group-header"><h3>' + futuresEscape(product.code) + '</h3><span>' + futuresEscape(product.name) + '</span></div>' +
       '<div class="futures-small-chart-grid">' +
         items.map((spread) => chartMarkup(spread.title || spread.code, product.priceUnit || "元/吨", "futures-spread-small-card", false, spreadChartId(product, spread))).join("") +
+        (product.code === "BR" ? chartMarkup("BR近月蝶套", "元/吨", "futures-butterfly-card", false, BR_BUTTERFLY_CHART, "") : "") +
       '</div>' +
     '</section>';
   }).join("");
@@ -660,6 +676,7 @@ function renderSpreadSmallCards(host) {
   for (const {product, items} of groups) {
     for (const spread of items) renderSpreadCard(cards[index++], product, spread, "small");
   }
+  renderChart(mount.querySelector(".futures-butterfly-card"), [], "元/吨", "small", { systemOnly: true });
 }
 
 function fillSpreadSelect(host) {

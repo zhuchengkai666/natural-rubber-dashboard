@@ -1,11 +1,11 @@
 const directEdit = null, editorPage = null;
-import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalChart } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261202zero";
+import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalChart } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261204inventoryaxis";
 
 installChartTemplateStyles();
 
-import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261203shade";
+import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261204c";
 
-import { renderMonthlyTrend } from "./monthly-trend-template.js?v=20261203shade";
+import { renderMonthlyTrend } from "./monthly-trend-template.js?v=20261205thirdlegend";
 
 import { orderedGroups } from "./dashboard-section-order-v1.js?v=20260916a";
 
@@ -116,7 +116,9 @@ function customChartCardMarkup(chart, sectionId, index, editor = false, direct =
   const cacheKey = `${sectionId}/${chart.id}`;
   const payload = previewCache.get(cacheKey);
   const unit = payload?.unit || chart.unit || "自动";
-  const size = customChartSize(chart.size);
+  const query = new URLSearchParams(location.search);
+  const compactCapture = query.get('native-export') === '1' && query.get('capture-third-chart') === chart.id;
+  const size = compactCapture ? 'third' : customChartSize(chart.size);
   const cardClass = "custom-chart-card country-chart";
   const hasYoyAxis = chart.template !== "monthly-trend" && chart.template !== "daily" && chart.template !== "futures-spread";
   return '<article class="' + cardClass + '" data-custom-chart-id="' + customEscape(chart.id) + '" data-section-id="' + customEscape(sectionId) + '" data-chart-index="' + index + '" data-chart-size="' + size + '">' +
@@ -723,7 +725,7 @@ function customRenderChart(card, payload) {
     tooltipUnit: payload.unit || "",
   };
   if (payload.template === 'monthly-trend') {
-    renderMonthlyTrend({...common,payload});
+    renderMonthlyTrend({ ...common, payload, compact: card.dataset.chartSize === 'third' });
   } else if (payload.frequency === "daily") {
     const size = customChartSize(card.dataset.chartSize);
     renderDailySeasonalChart({ ...common, ...chartTemplateOptions(payload,size) });

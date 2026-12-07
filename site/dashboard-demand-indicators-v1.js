@@ -1,8 +1,16 @@
-import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261203shade';
-import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261203shade';
-import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261127e';
+import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261204c';
+import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis';
+import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261205weekly';
+import { renderInventoryWeeklyTable } from './inventory-weekly-table.js?v=20261204inventorytable';
 
 const summaries = {
+  rubber_inventory: {
+    label:'库存', host:'.inventory-page-host',
+    weeklyTable:(_definitions,resultFor)=>renderInventoryWeeklyTable(resultFor),
+    sections:[{id:'inventory-overview',title:'库存总览',count:5},
+      {id:'inventory-dark',title:'深色',count:11},{id:'inventory-light',title:'浅色',count:8}],
+    scope:'库存在《天胶平衡表》周度实报日期上展示，RU、NR仓单用钢联期货库存日值，原吨数折为万吨。库存合计沿用仓库周度计算，深色＝青岛保税库存＋NR交割库总库存＋青岛一般贸易库存＋云南库存＋越南10号；浅色＝老全乳＋RU上期所库存（含烟片仓单）＋越南3L＋国储胶社会库存（仅国储缺报按0处理）。总库存＝深色＋浅色。NR期货库存与NR仓单不再加进深色，RU仓单也不再加进浅色。流通库存从对应库存扣减报告周期内最新仓单，无同期仓单则留空。老全乳消费量仅为相邻报告的库存差，不是实报消费；低于 −1 万吨的点不绘制、不参与纵轴缩放，浮窗保留原值。',
+  },
   demand_indicator_summary: {
     label:'需求指标', host:'.demand-indicator-page-host',
     sections:[{id:'demand-indicators',title:'轮胎指标',count:6},{id:'demand-auto-indicators',title:'汽车指标',count:6}],
@@ -10,6 +18,7 @@ const summaries = {
   },
   synthetic_indicator_summary: {
     label:'合成指标', host:'.synthetic-indicator-page-host',
+    weeklyTable:renderSyntheticWeeklyTable,
     sections:[{id:'synthetic-overview',title:'总览',count:6},{id:'synthetic-inventory',title:'库存',count:5},
       {id:'synthetic-butadiene',title:'丁二烯',count:10},{id:'synthetic-br',title:'顺丁橡胶',count:9},
       {id:'synthetic-sbr',title:'丁苯橡胶',count:6},{id:'synthetic-sbs',title:'SBS',count:5},{id:'synthetic-abs',title:'ABS',count:5}],
@@ -31,22 +40,23 @@ function cardMarkup({chartId,title,chart}, route) {
   </article>`;
 }
 
-function renderCard(card, {chartId,title,chart,metrics,sectionId}) {
+function renderCard(card, {chartId,title,chart,metrics,sectionId,presentation}) {
   const render = chart.template === 'daily' ? renderEditableDailyChart : renderEditableMonthlyChart;
   render({card,chartId,title,unit:chart.unit,sectionId,metrics,size:'third',template:'small',systemOnly:true,
+    valueFloor:presentation?.valueFloor,
     svg:card.querySelector('svg'),stage:card.querySelector('.chart-stage'),
     legend:card.querySelector('.country-chart-legend'),tooltip:card.querySelector('.chart-tooltip')});
 }
 
-function mountWeeklyTable(host, definitions, cards) {
-  const target = host.querySelector('[data-synthetic-weekly]');
+function mountWeeklyTable(host, cards, renderTable) {
+  const target = host.querySelector('[data-summary-weekly]');
   const byId = new Map(cards.map(card=>[card.dataset.summaryChart,card]));
   // Use the shared system-chart registry as a read-only view of results already fetched by the charts.
   // In particular, this works with a published read-only snapshot without issuing an extra batch.
   const {activeCards} = window[Symbol.for('rubber.dashboard.chart-runtime.v2')];
   let lastMarkup;
   const update = () => {
-    const markup = renderSyntheticWeeklyTable(definitions,id=>activeCards.get(byId.get(id))?.payload);
+    const markup = renderTable(id=>activeCards.get(byId.get(id))?.payload);
     if (markup !== lastMarkup) {
       // Preserve the table element and horizontal scroll on data refresh.
       if (lastMarkup) {
@@ -58,13 +68,26 @@ function mountWeeklyTable(host, definitions, cards) {
       lastMarkup = markup;
     }
   };
-  update();
-  weeklyObserver?.disconnect();
+  stopWeeklyTable();
   weeklyObserver = new MutationObserver(update);
   weeklyObserver.observe(host,{subtree:true,attributes:true,attributeFilter:['data-series-state','data-series-latest-date','data-series-latest-value']});
+  const updateAtMidnight = () => {
+    if (!host.isConnected) return;
+    update();
+    if (host.classList.contains('synthetic-indicator-page-host')) {
+      const day = 86400000;
+      const chinaTime = Date.now() + 8 * 3600000;
+      weeklyDateTimer = setTimeout(updateAtMidnight,day - chinaTime % day + 50);
+    }
+  };
+  updateAtMidnight();
 }
 
-let frame = 0, resizeObserver, weeklyObserver;
+let frame = 0, resizeObserver, weeklyObserver, weeklyDateTimer;
+function stopWeeklyTable() {
+  weeklyObserver?.disconnect();
+  clearTimeout(weeklyDateTimer);
+}
 async function mount() {
   const route = activeRoute();
   const page = Object.hasOwn(summaries, route) && summaries[route];
@@ -86,11 +109,12 @@ async function mount() {
     });
     host.dataset.expectedCharts = expected;
     const showWeekly = route === 'synthetic_indicator_summary';
-    const weeklyScope = showWeekly ? '周度对比选取全表指标均可比较的最新日期及 7 天前日期。价格、基差和毛利取对应日实报值；开工率和库存取日期所在周（周一至周日）的实报周值，不跨周补值。开工率差值为百分点；仅基期值大于零时显示周环比。' : '';
-    host.innerHTML = (showWeekly?'<div data-synthetic-weekly></div>':'') + groups.join('') +
-      `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(weeklyScope + page.scope)}</p>`;
+    const weeklyScope = showWeekly ? '按北京时间，本期取本周最新日度实报日期，上期取该日期的 7 天前；若本周无日度实报，以今天作对比基准。价格、基差和毛利仅取表头对应日实报值，缺报留空；开工率和库存取各自所在自然周（周一至周日）的实报周值，不跨周补值。两期均有值才算变化，开工率差值为百分点；仅基期值大于零时显示周环比。' : '';
+    const inventoryWeeklyScope = route === 'rubber_inventory' ? '周度库存表按最近三个总库存报告日对齐同日周值，变化为相邻报告期差值，缺值不补。表内 NR 期货库存为平衡表周值，与钢联日度 NR 仓单序列不同。' : '';
+    host.innerHTML = (page.weeklyTable?'<div data-summary-weekly></div>':'') + groups.join('') +
+      `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(weeklyScope + inventoryWeeklyScope + page.scope)}</p>`;
     const cards = [...host.querySelectorAll('[data-summary-chart]')];
-    if (showWeekly) mountWeeklyTable(host,definitions,cards);
+    if (page.weeklyTable) mountWeeklyTable(host,cards,resultFor=>page.weeklyTable(definitions,resultFor));
     const render = card => renderCard(card,definitions.get(card.dataset.summaryChart));
     cards.forEach(render);
     resizeObserver?.disconnect();
@@ -113,7 +137,7 @@ function schedule() {
 if (app) new MutationObserver(schedule).observe(app,{childList:true,subtree:true});
 window.addEventListener('hashchange',() => {
   resizeObserver?.disconnect();
-  weeklyObserver?.disconnect();
+  stopWeeklyTable();
   schedule();
 });
 schedule();

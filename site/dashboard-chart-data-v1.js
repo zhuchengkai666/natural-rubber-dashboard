@@ -223,6 +223,9 @@ export function chartTemplateOptions(payload, size='third') {
   let points=payload.points||[];
   const base={series:points,comparisonSeries:payload.comparisonPoints||[],tooltipUnit:payload.unit||'',
     template:size==='third'?'small':'large',valueDigits:payload.unit==='手'?0:2,fullYear:!!parameters.fullYear};
+  if (parameters.dayOfMonth) {
+    return {...base, dayOfMonth:true, visibleGroupCount:parameters.visibleGroupCount, valueDigits:0};
+  }
   if(payload.template==='spread') {
     const nearMonth=Number(parameters.nearMonth), minimum=Number(parameters.minSpreadOpenInterest);
     points=points.filter(p=>Number(p.spreadOpenInterest)>=minimum && Number(p.date.slice(5,7))!==nearMonth);

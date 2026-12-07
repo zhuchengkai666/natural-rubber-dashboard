@@ -113,6 +113,28 @@ function showUpdated(value) {
   const header = document.querySelector("[data-weather-header-updated]");
   if (header) header.textContent = dateLabel(value);
 }
+function showRetainedIRI(target, retained = {}) {
+  target.querySelectorAll("[data-weather-retained-notice]").forEach(node => node.remove());
+  const iri = retained.iri_nmme_iod;
+  if (!iri) return;
+  const report = target.querySelector(".integrated-report");
+  const date = target.querySelector("[data-update-key='iri_nmme_iod_date']");
+  if (date) {
+    const marker = document.createElement("span");
+    marker.dataset.weatherRetainedNotice = "true";
+    marker.textContent = " · 未更新";
+    marker.title = iri.error || "";
+    date.append(marker);
+  }
+  if (report) {
+    const notice = document.createElement("p");
+    notice.className = "weather-local-image-notice";
+    notice.dataset.weatherRetainedNotice = "true";
+    notice.textContent = `IRI 未更新，图和单图解读保留已核验的 ${iri.product_date} 期；不可视为本期预报。`;
+    notice.title = iri.error || "";
+    report.prepend(notice);
+  }
+}
 async function loadReport(target = host()) {
   if (!target) return;
   const response = await fetch("/api/weather/report", { cache: "no-store" });
@@ -137,6 +159,7 @@ async function loadReport(target = host()) {
   });
   target.dataset.weatherLoaded = "true";
   lastSourceDates = payload.sourceDates || {};
+  showRetainedIRI(target, payload.retainedSources);
   showUpdated(payload.lastUpdatedAt);
   applyLocalImages(payload.localImages);
 }

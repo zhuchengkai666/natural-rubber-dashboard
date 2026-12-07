@@ -17,6 +17,9 @@ const percent = new Intl.NumberFormat('zh-CN',{minimumFractionDigits:1,maximumFr
 const dayMs = 86400000;
 const weekMs = 7 * dayMs;
 const monday = time => time - ((new Date(time).getUTCDay() + 6) % 7) * dayMs;
+const shanghaiCalendar = new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',
+});
 const indexes = {daily:new WeakMap(),weekly:new WeakMap()};
 
 function indexPoints(points, weekly) {
@@ -40,30 +43,32 @@ function pointAt(row,time) {
   return row.index.get(row.weekly ? monday(time) : time);
 }
 
-export function findCompleteComparison(rows) {
+export function findWeeklyComparison(rows, asOf = shanghaiCalendar.format(new Date())) {
   const indexed = rows.map(row=>({...row,index:indexPoints(row.points,row.weekly)}));
-  if (indexed.some(row=>!row.index.size)) return null;
-  const anchor = indexed.filter(row=>!row.weekly).reduce((best,row)=>
-    !best || row.index.size<best.index.size ? row : best,null);
-  if (!anchor) return null;
-  let latest = -Infinity;
-  for (const time of anchor.index.keys()) {
-    if (time>latest && indexed.every(row=>pointAt(row,time) && pointAt(row,time-weekMs))) latest=time;
+  const today = Date.parse(asOf);
+  const start = monday(today);
+  const daily = indexed.filter(row=>!row.weekly);
+  let latest = today;
+  while (latest>=start && !daily.some(row=>row.index.has(latest))) {
+    latest -= dayMs;
   }
-  if (!Number.isFinite(latest)) return null;
+  // Even with no daily reports, keep this week's slot for the weekly rows.
+  const hasDaily = latest>=start;
+  if (!hasDaily) latest = today;
   const iso = time => new Date(time).toISOString().slice(0,10);
   const comparisons = indexed.map(row=>{
     const current = pointAt(row,latest);
     const previous = pointAt(row,latest-weekMs);
-    const delta = current.value - previous.value;
+    const delta = current && previous ? current.value - previous.value : null;
     // A nonpositive base does not give a meaningful directional percentage.
-    return {current,previous,delta,rate:previous.value>0?delta/previous.value*100:null};
+    return {current,previous,delta,rate:delta!==null && previous.value>0?delta/previous.value*100:null};
   });
-  return {currentDate:iso(latest),previousDate:iso(latest-weekMs),comparisons};
+  return {currentDate:iso(latest),previousDate:iso(latest-weekMs),hasDaily,comparisons};
 }
 
-function valueCell(point, stale) {
-  const note = stale ? ' title="图表正在更新或使用缓存数据"' : '';
+function valueCell(point, stale, weekly) {
+  const notes = [weekly && point ? '周度实报日期：'+point.date : '', stale ? '正在更新或使用缓存数据' : ''].filter(Boolean);
+  const note = notes.length ? ' title="'+notes.join('；')+'"' : '';
   return point ? `<td${note}>${number.format(point.value)}</td>` : '<td class="is-empty">—</td>';
 }
 
@@ -74,26 +79,26 @@ function changeCell(value, formatter, suffix = '', tinted = false) {
   return `<td${tone}>${rounded>0?'+':''}${formatter.format(rounded)}${suffix}</td>`;
 }
 
-export function renderSyntheticWeeklyTable(definitions, resultFor) {
+export function renderSyntheticWeeklyTable(definitions, resultFor, asOf) {
   const groups = sections.map(([section,weekly,keys])=>[section,keys.map(([key,label])=>{
       const id = prefix + key;
       const result = resultFor(id);
       return {id,label:label ?? definitions.get(id).title,weekly,points:result?.points,
         stale:['failed','blocked','updating'].includes(result?.cache?.state)};
     })]);
-  const period = findCompleteComparison(groups.flatMap(([,rows])=>rows));
+  const period = findWeeklyComparison(groups.flatMap(([,rows])=>rows),asOf);
   let index = 0;
   const bodies = groups.map(([section,rows])=>`<tbody class="dashboard-table-section">
     <tr class="dashboard-table-subheading"><th colspan="5" scope="rowgroup">${section}</th></tr>
-    ${rows.map(({id,label,stale})=>{
-      const comparison = period?.comparisons[index++];
+    ${rows.map(({id,label,stale,weekly})=>{
+      const comparison = period.comparisons[index++];
       return `<tr data-weekly-metric="${id}"><td>${escape(label)}</td>
-        ${valueCell(comparison?.current,stale)}${valueCell(comparison?.previous,stale)}
-        ${changeCell(comparison?.delta,number)}${changeCell(comparison?.rate,percent,'%',true)}</tr>`;
+        ${valueCell(comparison.current,stale,weekly)}${valueCell(comparison.previous,stale,weekly)}
+        ${changeCell(comparison.delta,number)}${changeCell(comparison.rate,percent,'%',true)}</tr>`;
     }).join('')}</tbody>`);
-  const dateHeading = (date,label) => date ? `<time datetime="${date}">${date}</time>` : `<span title="${label}尚无完整对比日期">—</span>`;
-  const heading = `<thead><tr><th scope="col">指标</th><th scope="col">${dateHeading(period?.currentDate,'本期')}</th>
-        <th scope="col">${dateHeading(period?.previousDate,'上期')}</th><th scope="col">周度变化</th><th scope="col">周环比</th></tr></thead>`;
+  const dateHeading = (date,note) => `<time datetime="${date}"${note?' title="'+note+'"':''}>${date}</time>`;
+  const heading = `<thead><tr><th scope="col">指标</th><th scope="col">${dateHeading(period.currentDate,period.hasDaily?'':'本周暂无日度实报；当前日期仅作为周度对比基准')}</th>
+        <th scope="col">${dateHeading(period.previousDate,'')}</th><th scope="col">周度变化</th><th scope="col">周环比</th></tr></thead>`;
   const block = (label,body) => `<div class="dashboard-table-scroll"><table class="dashboard-data-table" aria-label="${label}">
     ${heading}${body.join('')}</table></div>`;
   return `<article class="dashboard-table-panel synthetic-weekly-table" data-compact-table data-table-id="synthetic-indicator-weekly">

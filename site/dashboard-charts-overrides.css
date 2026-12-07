@@ -30,7 +30,8 @@
   margin-block-start: 32px;
 }
 
-.synthetic-weekly-table {
+.synthetic-weekly-table,
+.inventory-weekly-table {
   margin-block-end: 24px;
 }
 

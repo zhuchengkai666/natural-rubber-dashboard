@@ -1,7 +1,7 @@
 import {
   renderDailySeasonalChart,
   renderSeasonalChart,
-} from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261202zero";
+} from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261204inventoryaxis";
 
 const editableChartRegistry = new WeakMap();
 

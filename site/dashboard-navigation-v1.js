@@ -4,6 +4,7 @@ const syntheticTradePages = [
 ];
 const builtin = [
   ['price_spread','价格/价差','','price_spread'],
+  ['rubber_inventory','库存','','rubber_inventory'],
   ['futures_rubber','月差/持仓','','futures_rubber'],
   ['futures_position_rank','持仓龙虎榜','','futures_position_rank'],
   ['weather_tracking','天气跟踪','',''],
@@ -50,6 +51,10 @@ function nodes() {
   }
   for (const n of builtin) if (!result.some(x=>x.id===n.id)) {
     if (n.id === 'price_spread') { result.unshift({...n}); continue; }
+    if (n.id === 'rubber_inventory') {
+      const afterPrice = result.findIndex(x=>x.id==='price_spread');
+      if (afterPrice >= 0) { result.splice(afterPrice+1,0,{...n}); continue; }
+    }
     if (n.id === 'synthetic_tracking' || n.parentId === 'synthetic_tracking') {
       const afterId = n.id==='synthetic_tracking' ? 'producer_export' : 'synthetic_tracking';
       const afterChildren = n.parentId==='synthetic_tracking' && !(legacyTrade && n.id==='synthetic_indicator_summary');

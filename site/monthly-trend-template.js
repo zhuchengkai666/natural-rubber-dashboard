@@ -79,6 +79,10 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
   // Use the same typography as SVG axis labels, without inherited 16px body text.
   legend.style.font=(compact?'10px':'12px')+' Arial, "Microsoft YaHei", sans-serif';
   legend.style.color='#637080';
+  if (compact) {
+    legend.style.setProperty('flex-wrap', 'wrap', 'important');
+    legend.style.setProperty('height', 'auto', 'important');
+  }
   const add=(tag,attrs={},text='',parent=svg)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;parent.appendChild(n);return n;};
   const label=(x,y,text,anchor='middle',fill='#637080')=>add('text',{x,y,'text-anchor':anchor,fill,'font-size':12,'font-family':'Arial, Microsoft YaHei, sans-serif'},text);
   const lines=payload.lines, dates=payload.points.map(p=>monthIndex(p.date)).filter(Number.isFinite);
