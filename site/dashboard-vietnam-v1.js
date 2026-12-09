@@ -1,5 +1,5 @@
-import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261204inventoryaxis";
-import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis";
+import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261207balanceforecast";
+import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261207balanceforecast";
 import { compactTableDisplayNote, compactTableUnitLabel } from "./dashboard-table-utils-v1.js?v=20260822c";
 
 const vietnamApp = document.querySelector("#app");
@@ -120,9 +120,9 @@ function tableSectionMarkup(table) {
 
 function tablesMarkup() {
   const labels = comparisonLabels();
-  // The monthly tire section is intentionally excluded from the page table.
-  // Its underlying data, dated headline cards and historical chart stay available.
-  const tables = vietnamData.tables.filter(table => table.id !== "vietnam-tire-exports");
+  const tireExportMonth = vietnamData.dataAvailability?.tireExport?.latestMonth;
+  const tables = tireExportMonth ? vietnamData.tables :
+    vietnamData.tables.filter((table) => table.id !== "vietnam-tire-exports");
   const unit = compactTableUnitLabel(tables);
   return '<article class="thailand-table-block dashboard-table-panel" data-compact-table data-table-id="vietnam-combined">' +
     '<header class="thailand-table-header dashboard-table-heading"><div class="dashboard-table-title-group"><h2 class="dashboard-table-title">越南橡胶出口月度指标</h2></div>' +

@@ -1,10 +1,15 @@
-import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261204c";
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis";
+import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261207balanceforecast";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261207balanceforecast";
 
 const app = document.querySelector("#app");
 const route = "price_spread";
 const prefix = "price-spread:";
 const galleryPrefix = "price-gallery:";
+// Display-only limits shared by the selectable large chart and its gallery card.
+const profitAxisBounds = new Map([
+  [prefix+"hainan-ru01-delivery-profit",{min:-4000}],
+  [prefix+"yunnan-bulk-processing-profit",{max:2000}],
+]);
 const kindTitles = {price:"价格",spread:"价差"};
 const groupKeys = {"盘面主力":"main","天胶相关":"natural","合成胶相关":"synthetic",
   "加工利润":"processing-profit","盘面-盘面价差":"futures","实物-盘面价差":"basis"};
@@ -68,6 +73,7 @@ function galleryMarkup(groups, expandPrices) {
 function renderCard(card, definition, {sectionId, chartId = definition.chartId, compact = false}) {
   renderEditableDailyChart({card,chartId,systemChartId:definition.chartId,title:definition.title,
     unit:definition.chart.unit,metrics:definition.metrics,sectionId,systemOnly:true,
+    valueAxisBounds:profitAxisBounds.get(definition.chartId),
     size:compact?"third":"four-fifths",template:compact?"small":"large",
     svg:card.querySelector("svg"),stage:card.querySelector(".chart-stage"),legend:card.querySelector(".country-chart-legend"),
     tooltip:card.querySelector(".chart-tooltip")});

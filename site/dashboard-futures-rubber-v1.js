@@ -1,4 +1,4 @@
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261207balanceforecast";
 
 const futuresApp = document.querySelector("#app");
 let futuresData = null;

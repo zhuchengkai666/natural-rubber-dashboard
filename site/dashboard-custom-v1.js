@@ -1,9 +1,9 @@
 const directEdit = null, editorPage = null;
-import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalChart } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261204inventoryaxis";
+import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalChart } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261207balanceforecast";
 
 installChartTemplateStyles();
 
-import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261204c";
+import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261207balanceforecast";
 
 import { renderMonthlyTrend } from "./monthly-trend-template.js?v=20261205thirdlegend";
 
@@ -723,6 +723,7 @@ function customRenderChart(card, payload) {
     series: payload.points || [],
     comparisonSeries: payload.comparisonPoints || [],
     tooltipUnit: payload.unit || "",
+    balanceForecast: payload.parameters?.balanceForecast === true,
   };
   if (payload.template === 'monthly-trend') {
     renderMonthlyTrend({ ...common, payload, compact: card.dataset.chartSize === 'third' });

@@ -1,4 +1,4 @@
-import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20261204inventoryaxis";
+import { registerEditableChart } from "./dashboard-editable-chart-runtime-v1.js?v=20261207balanceforecast";
 import { availableRankDates, availableRankContracts, rankDateAfterLoad } from "./dashboard-position-rank-dates-v1.js?v=20261130a";
 import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from "./value-axis-zero.js?v=20261202a";
 
@@ -164,7 +164,9 @@ function rankResolvedContract(productCode, date, contractCode) {
 function rankContractOptions(product, date) {
   const mainContract = rankMainContract(product?.code, date);
   return [
-    { value: "MAIN", label: mainContract ? "主力合约（" + mainContract + "）" : "主力合约" },
+    ...(product?.exchange === "CZCE" ? [] : [
+      { value: "MAIN", label: mainContract ? "主力合约（" + mainContract + "）" : "主力合约" },
+    ]),
     { value: "ALL", label: "全部已披露合约" },
     ...availableRankContracts(rankData, product?.code).map((code) => ({ value: code, label: code })),
   ];
@@ -227,10 +229,13 @@ function rankAllRows(productCode, date, memberFilter = "", contractCode = "ALL")
 
 function rankStatusText(coverage, product) {
   if (!coverage) return "当前交易日暂无覆盖记录";
-  const threshold = rankFormat(coverage.thresholdHands || product?.thresholdHands);
+  const threshold = coverage.thresholdHands ?? product?.thresholdHands;
   const count = rankFormat(coverage.disclosedContractCount);
   const labels = { published: "已披露前20", not_disclosed: "未达到门槛/未披露", source_unavailable: "源站不可用", parse_error: "解析失败" };
-  return '<strong>' + rankEscape(labels[coverage.status] || coverage.status) + '</strong> · 门槛 ' + threshold + ' 手 · 披露合约 ' + count + ' 个' + (coverage.error ? ' · ' + rankEscape(coverage.error.slice(0, 180)) : "");
+  return '<strong>' + rankEscape(labels[coverage.status] || coverage.status) + '</strong>' +
+    (threshold ? ' · 门槛 ' + rankFormat(threshold) + ' 手' : '') +
+    (product?.exchange === "CZCE" ? ' · 郑商所' : '') +
+    ' · 披露合约 ' + count + ' 个' + (coverage.error ? ' · ' + rankEscape(coverage.error.slice(0, 180)) : "");
 }
 
 function rankTableMarkup(product, date, contractCode, memberFilter) {
@@ -309,19 +314,27 @@ function rankNetTableMarkup(product, date, contractCode) {
   return '<article class="dashboard-table-panel position-rank-table-card position-rank-net-table-card" data-compact-table="true"><header class="dashboard-table-heading"><div class="dashboard-table-title-group"><h2 class="dashboard-table-title">' + rankEscape(product.code + " " + scopeLabel + "净持仓龙虎榜") + '</h2></div><span class="dashboard-table-unit">单位 / 手</span></header><div class="dashboard-table-scroll"><table class="dashboard-data-table position-rank-table position-rank-net-table"><thead>' + header + '</thead><tbody>' + body + '</tbody></table></div></article>';
 }
 
+const cjRankMemberGroups = [
+  { id: "group-institution", label: "机构", members: ["国泰君安", "东证期货", "大地期货", "一德期货", "国投期货", "中辉期货"] },
+  { id: "group-retail", label: "散户", members: ["徽商期货", "方正中期", "东方财富", "瑞达期货", "宏源期货"] },
+];
+
+function rankMemberGroup(productCode, id) {
+  return productCode === "CJ" ? cjRankMemberGroups.find(group => group.id === id) : undefined;
+}
+
 function rankHistory(productCode, contractCode, member) {
+  const members = new Set(rankMemberGroup(productCode, member)?.members ?? [member]);
   const dates = rankAvailableDates(productCode, contractCode).reverse();
   return dates.map((date) => {
-    let long = null; let short = null; let longSeen = false; let shortSeen = false;
+    let long = null; let short = null;
     for (const group of rankGroups(productCode, date, contractCode)) {
       for (const row of rankGroupRows(group)) {
-        if (row.longMember === member) { longSeen = true; if (row.long !== null && row.long !== undefined) long = (long || 0) + Number(row.long); }
-        if (row.shortMember === member) { shortSeen = true; if (row.short !== null && row.short !== undefined) short = (short || 0) + Number(row.short); }
+        if (members.has(row.longMember) && row.long != null && Number.isFinite(Number(row.long))) long = (long ?? 0) + Number(row.long);
+        if (members.has(row.shortMember) && row.short != null && Number.isFinite(Number(row.short))) short = (short ?? 0) + Number(row.short);
       }
     }
-    const longValue = longSeen ? long : null;
-    const shortValue = shortSeen ? short : null;
-    return { date, long: longValue, short: shortValue, net: longValue !== null && shortValue !== null ? longValue - shortValue : null,
+    return { date, long, short, net: long !== null && short !== null ? long - short : null,
       price: rankData?.nrMainClose?.[date] ?? null };
   });
 }
@@ -375,9 +388,13 @@ function rankPriceAxis(values, top, innerHeight) {
 
 function rankChartMarkup(product, contractCode, member) {
   const scopeLabel = contractCode === "MAIN" ? "主力合约" : contractCode === "ALL" ? "全部已披露合约" : contractCode;
-  const title = member ? product.code + " · " + member + " · " + scopeLabel : "选择席位查看持仓历史";
+  const memberGroup = rankMemberGroup(product.code, member);
+  const title = member ? product.code + " · " + (memberGroup?.label ?? member) + " · " + scopeLabel : "选择席位查看持仓历史";
+  const description = memberGroup
+    ? "指定席位已披露持仓合计：" + memberGroup.members.join("、") + "。分组不代表客户身份；未披露不补零。"
+    : "历史折线 / 缺失值不插值、不补零";
   const priceLegend = '<span class="position-rank-price-legend" title="按日选择 NR 主力合约，使用未复权收盘价" hidden><i class="price-swatch"></i>' + rankPriceLabel + '（右轴）</span>';
-  return '<article class="futures-position-rank-chart-card" data-series-id="futures:position-rank:' + rankEscape(product.code) + ':' + rankEscape(contractCode) + ':' + rankEscape(member || "none") + '" data-chart-type="timeline-multiline" data-chart-size="full"><header class="position-rank-chart-header"><div><h2>' + rankEscape(title) + '</h2><p>历史折线 / 缺失值不插值、不补零</p></div><span class="position-rank-chart-meta">单位 / 手</span></header><div class="position-rank-chart-legend"><span><i style="background:' + rankColors.long + '"></i>多头持仓</span><span><i style="background:' + rankColors.short + '"></i>空头持仓</span><span><i style="background:' + rankColors.net + '"></i>披露净持仓（多减空）</span>' + priceLegend + '</div><div class="position-rank-chart-stage" data-rank-chart="true"><div class="position-rank-chart-tooltip" role="status" aria-live="polite"></div></div></article>';
+  return '<article class="futures-position-rank-chart-card" data-series-id="futures:position-rank:' + rankEscape(product.code) + ':' + rankEscape(contractCode) + ':' + rankEscape(member || "none") + '" data-chart-type="timeline-multiline" data-chart-size="full"><header class="position-rank-chart-header"><div><h2>' + rankEscape(title) + '</h2><p>' + rankEscape(description) + '</p></div><span class="position-rank-chart-meta">单位 / 手</span></header><div class="position-rank-chart-legend"><span><i style="background:' + rankColors.long + '"></i>多头持仓</span><span><i style="background:' + rankColors.short + '"></i>空头持仓</span><span><i style="background:' + rankColors.net + '"></i>披露净持仓（多减空）</span>' + priceLegend + '</div><div class="position-rank-chart-stage" data-rank-chart="true"><div class="position-rank-chart-tooltip" role="status" aria-live="polite"></div></div></article>';
 }
 
 function rankPositionTooltip(tooltip, stage, event, fallbackWidth = 190, fallbackHeight = 112) {
@@ -513,27 +530,32 @@ function rankSelectMarkup(id, label, options, value) {
   return '<div class="position-rank-control"><label for="' + id + '">' + label + '</label><select id="' + id + '"' + (options.length ? '' : ' disabled') + '>' + (options.length ? options.map((item) => '<option value="' + rankEscape(item.value) + '"' + (item.value === value ? " selected" : "") + '>' + rankEscape(item.label) + '</option>').join("") : '<option value="">暂无数据</option>') + '</select></div>';
 }
 
-function rankMemberMarkup(members, value, search) {
-  const options = members.map((item) => '<button type="button" class="position-rank-member-option" role="option" aria-selected="' + (item === value ? "true" : "false") + '" data-member="' + rankEscape(item) + '">' + rankEscape(item) + '</button>').join("");
-  return '<div class="position-rank-control position-rank-member-control"><label for="position-rank-member-search">席位（历史图）</label><div class="position-rank-member-picker"><input id="position-rank-member-search" type="search" value="' + rankEscape(search || value) + '" placeholder="搜索或选择席位" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="position-rank-member-options" aria-expanded="false" aria-label="搜索或选择席位"><div id="position-rank-member-options" class="position-rank-member-options" role="listbox" hidden>' + options + '</div></div></div>';
+function rankMemberMarkup(members, value, search, productCode) {
+  const groups = productCode === "CJ" ? cjRankMemberGroups : [];
+  const options = [...groups, ...members.map(name => ({ id: name, label: name }))]
+    .map(({ id, label }) => '<button type="button" class="position-rank-member-option" role="option" aria-selected="' + (id === value ? "true" : "false") + '" data-member="' + rankEscape(id) + '">' + rankEscape(label) + '</button>').join("");
+  const selected = rankMemberGroup(productCode, value)?.label ?? value;
+  return '<div class="position-rank-control position-rank-member-control"><label for="position-rank-member-search">席位（历史图）</label><div class="position-rank-member-picker"><input id="position-rank-member-search" type="search" value="' + rankEscape(search || selected) + '" placeholder="搜索或选择席位" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="position-rank-member-options" aria-expanded="false" aria-label="搜索或选择席位"><div id="position-rank-member-options" class="position-rank-member-options" role="listbox" hidden>' + options + '</div></div></div>';
 }
 
 function rankPageMarkup() {
   const product = rankProduct(rankState.productCode);
-  if (!["MAIN", "ALL"].includes(rankState.contractCode) && !availableRankContracts(rankData, product?.code).includes(rankState.contractCode)) rankState.contractCode = "MAIN";
+  const defaultContract = product?.exchange === "CZCE" ? "ALL" : "MAIN";
+  if (!rankContractOptions(product, rankState.date).some((item) => item.value === rankState.contractCode)) {
+    rankState.contractCode = defaultContract;
+  }
   const dates = rankAvailableDates(product?.code, rankState.contractCode);
   if (!dates.includes(rankState.date)) rankState.date = dates[0] || "";
   const contracts = rankContractOptions(product, rankState.date);
-  if (!contracts.some((item) => item.value === rankState.contractCode)) rankState.contractCode = "MAIN";
   const members = rankMembers(product?.code, rankState.date, rankState.contractCode);
-  if (!members.includes(rankState.member)) {
+  if (!members.includes(rankState.member) && !rankMemberGroup(product?.code, rankState.member)) {
     rankState.member = members[0] || "";
     rankState.memberSearch = "";
   }
   const dateOptions = dates.map((item) => ({ value: item, label: item }));
   const productOptions = rankProducts().map((item) => ({ value: item.code, label: item.code + " · " + item.name }));
   const coverage = rankCoverage(product?.code, rankState.date);
-  return '<section class="futures-position-rank-page" data-ready="false"><div class="position-rank-toolbar">' + rankSelectMarkup("position-rank-product", "品种", productOptions, product?.code || "") + rankSelectMarkup("position-rank-date", "交易日", dateOptions, rankState.date) + rankSelectMarkup("position-rank-contract", "合约范围", contracts, rankState.contractCode) + rankMemberMarkup(members, rankState.member, rankState.memberSearch) + '<p class="position-rank-status' + (coverage?.status === "source_unavailable" || coverage?.status === "parse_error" ? " is-error" : "") + '">' + rankStatusText(coverage, product) + '</p></div><div class="position-rank-layout"><div class="position-rank-table-mount"><div class="position-rank-table-layout">' + (product && rankState.date ? rankTableMarkup(product, rankState.date, rankState.contractCode, "") + rankNetTableMarkup(product, rankState.date, rankState.contractCode) : '<p class="position-rank-note">暂无持仓龙虎榜数据。</p>') + '</div></div>' + rankChartMarkup(product || { code: "", name: "" }, rankState.contractCode, rankState.member) + '</div><p class="position-rank-note">口径：公开日交易排名仅披露达到门槛的合约前20名；主力采用前一交易日盘后确定的合约，选中合约须有当日披露。净持仓龙虎榜仅纳入同时披露多头和空头数量的席位；净持仓及增减分别为多头减空头、多头增减减空头增减。全部已披露合约按实际披露合约汇总，并显示席位的披露合约数。历史图按一个席位显示多头、空头和“披露净持仓（多减空）”；该净值不代表席位全市场真实持仓。</p></section>';
+  return '<section class="futures-position-rank-page" data-ready="false"><div class="position-rank-toolbar">' + rankSelectMarkup("position-rank-product", "品种", productOptions, product?.code || "") + rankSelectMarkup("position-rank-date", "交易日", dateOptions, rankState.date) + rankSelectMarkup("position-rank-contract", "合约范围", contracts, rankState.contractCode) + rankMemberMarkup(members, rankState.member, rankState.memberSearch, product?.code) + '<p class="position-rank-status' + (coverage?.status === "source_unavailable" || coverage?.status === "parse_error" ? " is-error" : "") + '">' + rankStatusText(coverage, product) + '</p></div><div class="position-rank-layout"><div class="position-rank-table-mount"><div class="position-rank-table-layout">' + (product && rankState.date ? rankTableMarkup(product, rankState.date, rankState.contractCode, "") + rankNetTableMarkup(product, rankState.date, rankState.contractCode) : '<p class="position-rank-note">暂无持仓龙虎榜数据。</p>') + '</div></div>' + rankChartMarkup(product || { code: "", name: "" }, rankState.contractCode, rankState.member) + '</div><p class="position-rank-note">口径：公开日交易排名仅披露达到门槛的合约前20名；主力采用前一交易日盘后确定的合约，选中合约须有当日披露。净持仓龙虎榜仅纳入同时披露多头和空头数量的席位；净持仓及增减分别为多头减空头、多头增减减空头增减。全部已披露合约按实际披露合约汇总，并显示席位的披露合约数。历史图按所选席位' + (product?.code === "CJ" ? "或席位组" : "") + '显示多头、空头和“披露净持仓（多减空）”；该净值不代表席位全市场真实持仓。</p></section>';
 }
 
 function rankSyncShellMeta() {

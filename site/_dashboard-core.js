@@ -20,6 +20,7 @@ const routeMeta = {
   korea_synthetic_rubber: { title: '韩国合成橡胶进出口', kicker: 'SYNTHETIC / KOREA BR + SBR', description: '', synthetic: true },
   price_spread: { title: '价格/价差', kicker: 'PRICE / SPREAD', description: '切换主连、现货价、月差或基差，对比日度季节性走势。' },
   rubber_inventory: { title: '库存', kicker: 'RUBBER INVENTORY', description: '观察天然橡胶总库存、深浅色库存、流通库存和仓单。' },
+  rubber_balance_forecast: { title: '平衡表预测', kicker: 'RUBBER BALANCE FORECAST', description: '按品种查看供需、库存及预测值。' },
   futures_rubber: { title: "月差/持仓", kicker: "01 / FUTURES RUBBER", description: "用天然橡胶、20号胶和丁二烯橡胶的日度月差与持仓序列观察季节性。" },
   futures_position_rank: { title: "持仓龙虎榜", kicker: "02 / POSITION RANK", description: "仅展示 RU、NR、BR 各合约前 20 名会员的多空持仓及日增减，缺失数据不补零。" },
   weather_history: { title: "历史天气情况", kicker: "03 / WEATHER TRACKING", description: "" },
@@ -191,7 +192,8 @@ function shellMarkup(route) {
   const isWeatherDriver = route.primary === "weather_driver_detection";
   const isDemand = route.primary === "demand_indicator_summary";
   const isInventory = route.primary === "rubber_inventory";
-  const isIndicatorSummary = isDemand || isInventory || route.primary === "synthetic_indicator_summary";
+  const isBalance = route.primary === "rubber_balance_forecast";
+  const isIndicatorSummary = isDemand || isInventory || isBalance || route.primary === "synthetic_indicator_summary";
   const isPriceSpread = route.primary === "price_spread";
   const pageTitle = route.selected ? route.selected.label : meta.title;
   const pageDescription = route.primary === "custom_analysis" && route.selected
@@ -220,6 +222,7 @@ function renderPage(route) {
   if (routeMeta[route.primary]?.synthetic) return '<section class="synthetic-trade-page-host" aria-label="' + dashboardEscapeHtml(routeMeta[route.primary].title) + '"><div class="data-loading">正在读取进出口数据…</div></section>';
   if (route.primary === "price_spread") return '<section class="price-spread-page-host" aria-label="价格与价差"><div class="data-loading">正在读取价格与价差指标…</div></section>';
   if (route.primary === "rubber_inventory") return '<section class="indicator-summary-page-host inventory-page-host" aria-label="库存"><div class="data-loading">正在读取橡胶库存指标…</div></section>';
+  if (route.primary === "rubber_balance_forecast") return '<section class="indicator-summary-page-host balance-forecast-page-host" aria-label="平衡表预测"><div class="data-loading">正在读取平衡表预测指标…</div></section>';
   if (route.primary === "futures_rubber") return futuresRubberPage();
   if (route.primary === "futures_position_rank") return futuresPositionRankPage();
   if (route.primary === "weather_history") return '<section class="weather-history-page-host" aria-label="历史天气情况"><img data-weather-original data-clipboard-src="/api/weather/latest-image?format=png" src="./weather-history.jpg?v=' + Date.now() + '" alt="最新CPC橡胶天气日报" loading="eager"></section>';
@@ -314,7 +317,7 @@ function render() {
   const route = getRoute();
   app.innerHTML = shellMarkup(route);
   bindNavigation();
-  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary","price_spread","rubber_inventory"].includes(route.primary)
+  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary","price_spread","rubber_inventory","rubber_balance_forecast"].includes(route.primary)
       ? routeMeta[route.primary].title + '｜RUBBER DASHBOARD'
       : route.primary === "futures_rubber"
       ? "月差/持仓｜RUBBER DASHBOARD"

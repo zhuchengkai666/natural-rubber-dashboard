@@ -222,7 +222,8 @@ export function chartTemplateOptions(payload, size='third') {
   const parameters=payload.parameters||{};
   let points=payload.points||[];
   const base={series:points,comparisonSeries:payload.comparisonPoints||[],tooltipUnit:payload.unit||'',
-    template:size==='third'?'small':'large',valueDigits:payload.unit==='手'?0:2,fullYear:!!parameters.fullYear};
+    template:size==='third'?'small':'large',valueDigits:payload.unit==='手'?0:2,fullYear:!!parameters.fullYear,
+    balanceForecast:parameters.balanceForecast===true};
   if (parameters.dayOfMonth) {
     return {...base, dayOfMonth:true, visibleGroupCount:parameters.visibleGroupCount, valueDigits:0};
   }

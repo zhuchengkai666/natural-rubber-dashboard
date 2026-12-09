@@ -1,9 +1,13 @@
-import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261204c';
-import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261204inventoryaxis';
+import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261207balanceforecast';
+import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261207balanceforecast';
 import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261205weekly';
 import { renderInventoryWeeklyTable } from './inventory-weekly-table.js?v=20261204inventorytable';
 
 const summaries = {
+  rubber_balance_forecast: {
+    label:'平衡表预测', host:'.balance-forecast-page-host',
+    scope:'来源：《天胶平衡表》月度序列。沿用原三分之一月度季节图，按数据最新年份向前最多显示七年；最新年份为黑色，其余按原模板顺序配色。虚线按源表预测标记绘制，缺失月不补。同比柱仅比较最近有实报的年份与上年同期的实报值。库存页的周度实报库存另有口径。',
+  },
   rubber_inventory: {
     label:'库存', host:'.inventory-page-host',
     weeklyTable:(_definitions,resultFor)=>renderInventoryWeeklyTable(resultFor),
@@ -97,14 +101,21 @@ async function mount() {
   try {
     const definitions = await systemChartDefinitions(route);
     if (!host.isConnected || activeRoute() !== route) return;
-    const expected = page.sections.reduce((count, section) => count + section.count, 0);
+    const dynamic = new Map();
+    if (!page.sections) for (const {sectionId,sectionTitle} of definitions.values()) {
+      if (!dynamic.has(sectionId)) dynamic.set(sectionId,{id:sectionId,title:sectionTitle,count:0});
+      dynamic.get(sectionId).count++;
+    }
+    const sections = page.sections || [...dynamic.values()];
+    const expected = sections.reduce((count, section) => count + section.count, 0);
+    if (!expected) throw Error(page.label + '没有可显示的指标');
     if (definitions.size !== expected) throw Error(page.label + '图表定义不完整，应为 ' + expected + ' 张');
-    const groups = page.sections.map(({id,title,count}) => {
+    const groups = sections.map(({id,title,count}) => {
       const charts = [...definitions.values()].filter(chart => chart.sectionId === id);
       if (charts.length !== count) throw Error(title + '图表定义不完整，应为 ' + count + ' 张');
-      return `<section class="thailand-chart-section" data-section-id="${id}">
-        <header class="thailand-section-heading"><h2>${title}</h2></header>
-        <div class="thailand-chart-grid" data-section-source="${id}">${charts.map(chart=>cardMarkup(chart,route)).join('')}</div>
+      return `<section class="thailand-chart-section" data-section-id="${escape(id)}">
+        <header class="thailand-section-heading"><h2>${escape(title)}</h2></header>
+        <div class="thailand-chart-grid" data-section-source="${escape(id)}">${charts.map(chart=>cardMarkup(chart,route)).join('')}</div>
       </section>`;
     });
     host.dataset.expectedCharts = expected;
