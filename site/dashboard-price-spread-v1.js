@@ -6,9 +6,12 @@ const route = "price_spread";
 const prefix = "price-spread:";
 const galleryPrefix = "price-gallery:";
 // Display-only limits shared by the selectable large chart and its gallery card.
-const profitAxisBounds = new Map([
+const fixedValueAxisBounds = new Map([
   [prefix+"hainan-ru01-delivery-profit",{min:-4000}],
   [prefix+"yunnan-bulk-processing-profit",{max:2000}],
+  [prefix+"thai-standard-near-port-delivery-profit",{min:-1000,max:500}],
+  [prefix+"africa-shipment-delivery-profit",{min:-800,max:800}],
+  [prefix+"thai-standard-near-port-nr-near",{min:-1000,max:1000}],
 ]);
 const kindTitles = {price:"价格",spread:"价差"};
 const groupKeys = {"盘面主力":"main","天胶相关":"natural","合成胶相关":"synthetic",
@@ -73,7 +76,7 @@ function galleryMarkup(groups, expandPrices) {
 function renderCard(card, definition, {sectionId, chartId = definition.chartId, compact = false}) {
   renderEditableDailyChart({card,chartId,systemChartId:definition.chartId,title:definition.title,
     unit:definition.chart.unit,metrics:definition.metrics,sectionId,systemOnly:true,
-    valueAxisBounds:profitAxisBounds.get(definition.chartId),
+    valueAxisBounds:fixedValueAxisBounds.get(definition.chartId),
     size:compact?"third":"four-fifths",template:compact?"small":"large",
     svg:card.querySelector("svg"),stage:card.querySelector(".chart-stage"),legend:card.querySelector(".country-chart-legend"),
     tooltip:card.querySelector(".chart-tooltip")});
