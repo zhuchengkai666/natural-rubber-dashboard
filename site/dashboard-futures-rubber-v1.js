@@ -324,13 +324,12 @@ function spreadChartId(product, spread) {
   return "futures:spread:" + product.code + ":" + spread.code;
 }
 
-function chartMarkup(title, unit, className, large = false, seriesId = title, subtitle = "DAILY SEASONAL / RECENT 6 YEARS") {
+function chartMarkup(title, unit, className, large = false, seriesId = title) {
   const cardClass = large ? "country-chart futures-large-chart-card " : "country-chart futures-small-chart-card ";
   const headerClass = large ? "futures-chart-header" : "country-chart-header";
   return '<article class="' + cardClass + className + '" data-series-id="' + futuresEscape(seriesId) + '" data-chart-type="daily-seasonal" data-chart-size="' + (large ? 'four-fifths' : 'third') + '">' +
     '<header class="' + headerClass + '">' +
-      '<div class="futures-chart-title"><h2 class="futures-card-title">' + futuresEscape(title) + '</h2>' +
-        (subtitle ? '<p class="futures-card-subtitle">' + futuresEscape(subtitle) + '</p>' : '') + '</div>' +
+      '<div class="futures-chart-title"><h2 class="futures-card-title">' + futuresEscape(title) + '</h2></div>' +
       '<div class="country-chart-meta"><span>单位 / ' + futuresEscape(unit) + '</span><span>日度值</span></div>' +
     '</header>' +
     '<div class="country-chart-legend futures-chart-legend" aria-label="图例"></div>' +
@@ -344,7 +343,7 @@ function futuresPageMarkup() {
       '<div class="futures-section-heading"><h2 id="futures-spread-heading">月差</h2><span>DAILY CALENDAR SPREAD SEASONALITY</span></div>' +
       '<article class="country-chart futures-large-chart-card futures-spread-main-card" data-series-id="futures:spread:main" data-chart-type="daily-seasonal" data-chart-size="four-fifths">' +
         '<header class="futures-chart-header">' +
-          '<div class="futures-chart-title"><h2 class="futures-card-title">月差季节性</h2><p class="futures-card-subtitle">DAILY SEASONAL / RECENT 6 YEARS</p><div class="country-chart-meta"><span>单位 / 元/吨</span><span>日度收盘价差</span></div></div>' +
+          '<div class="futures-chart-title"><h2 class="futures-card-title">月差季节性</h2><div class="country-chart-meta"><span>单位 / 元/吨</span><span>日度收盘价差</span></div></div>' +
           '<div class="futures-controls"><div class="futures-control"><label for="futures-spread-select">选择月差</label><select id="futures-spread-select"></select></div></div>' +
         '</header>' +
         '<div class="country-chart-legend futures-chart-legend" aria-label="图例"></div>' +
@@ -476,8 +475,6 @@ function spreadCycleChart(spread) {
 function renderSpreadCard(card, product, spread, size) {
   const title = spread.title || spread.code;
   card.querySelector(".futures-card-title").textContent = title;
-  card.querySelector(".futures-card-subtitle").textContent = product.name + " · DAILY SEASONAL"
-    + (size === "large" ? " / RECENT 6 YEARS" : "");
   if (spread.code === MAIN_NEXT_SPREAD) {
     renderChart(card, [], product.priceUnit || "元/吨", size, {
       systemOnly: true,
@@ -666,7 +663,7 @@ function renderSpreadSmallCards(host) {
       '<div class="futures-product-group-header"><h3>' + futuresEscape(product.code) + '</h3><span>' + futuresEscape(product.name) + '</span></div>' +
       '<div class="futures-small-chart-grid">' +
         items.map((spread) => chartMarkup(spread.title || spread.code, product.priceUnit || "元/吨", "futures-spread-small-card", false, spreadChartId(product, spread))).join("") +
-        (product.code === "BR" ? chartMarkup("BR近月蝶套", "元/吨", "futures-butterfly-card", false, BR_BUTTERFLY_CHART, "") : "") +
+        (product.code === "BR" ? chartMarkup("BR近月蝶套", "元/吨", "futures-butterfly-card", false, BR_BUTTERFLY_CHART) : "") +
       '</div>' +
     '</section>';
   }).join("");
