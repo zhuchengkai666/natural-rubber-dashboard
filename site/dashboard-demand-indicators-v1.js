@@ -1,9 +1,16 @@
-import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261207balanceforecast';
-import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261207balanceforecast';
+import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261214nrlinked';
+import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261214nrlinked';
 import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261205weekly';
 import { renderInventoryWeeklyTable } from './inventory-weekly-table.js?v=20261204inventorytable';
+import { DAILY_TREND_TEMPLATE } from './monthly-trend-template.js?v=20261214nrlinked';
 
+const fixedValueAxisBounds = new Map([
+  ['nr-spread-pricing:basis-stock-timeline', {min:-900, max:900}],
+]);
 const summaries = {
+  nr_spread_pricing: {
+    label:'NR月差定价', host:'.nr-spread-pricing-page-host',
+  },
   rubber_balance_forecast: {
     label:'平衡表预测', host:'.balance-forecast-page-host',
     scope:'来源：《天胶平衡表》月度序列。沿用原三分之一月度季节图，按数据最新年份向前最多显示七年；最新年份为黑色，其余按原模板顺序配色。虚线按源表预测标记绘制，缺失月不补。同比柱仅比较最近有实报的年份与上年同期的实报值。库存页的周度实报库存另有口径。',
@@ -34,20 +41,23 @@ const app = document.getElementById('app');
 const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const activeRoute = () => location.hash.slice(1).split('/')[0];
 
-function cardMarkup({chartId,title,chart}, route) {
+function cardMarkup({chartId,title,chart,presentation}, route) {
   const yoy = chart.template === 'monthly' ? '<span>同比 / %</span>' : '';
   const demand = route === 'demand_indicator_summary';
-  return `<article class="country-chart thailand-chart${demand?' demand-indicator-chart':''}" data-summary-chart="${escape(chartId)}"${demand?` data-demand-chart="${escape(chartId)}"`:''} data-chart-size="third">
-    <header class="country-chart-header"><h2>${escape(title)}</h2><div class="country-chart-meta"><span>单位 / ${escape(chart.unit)}</span>${yoy}</div></header>
+  const unit = chart.unit ? `<span>单位 / ${escape(chart.unit)}</span>` : '';
+  return `<article class="country-chart thailand-chart${demand?' demand-indicator-chart':''}" data-summary-chart="${escape(chartId)}"${demand?` data-demand-chart="${escape(chartId)}"`:''} data-chart-size="${presentation?.size || 'third'}">
+    <header class="country-chart-header"><h2>${escape(title)}</h2><div class="country-chart-meta">${unit}${yoy}</div></header>
     <div class="country-chart-legend" aria-label="图例"></div>
     <div class="chart-stage"><svg class="seasonal-chart" role="img" aria-label="${escape(title)}"></svg><div class="chart-tooltip"></div></div>
   </article>`;
 }
 
-function renderCard(card, {chartId,title,chart,metrics,sectionId,presentation}) {
-  const render = chart.template === 'daily' ? renderEditableDailyChart : renderEditableMonthlyChart;
-  render({card,chartId,title,unit:chart.unit,sectionId,metrics,size:'third',template:'small',systemOnly:true,
-    valueFloor:presentation?.valueFloor,
+function renderCard(card, {chartId,title,chart,metrics,sectionId,presentation}, timelineOptions) {
+  const render = ['daily', DAILY_TREND_TEMPLATE].includes(chart.template) ? renderEditableDailyChart : renderEditableMonthlyChart;
+  const size = presentation?.size || 'third';
+  render({card,chartId,title,unit:chart.unit,sectionId,metrics,size,template:size==='third'?'small':'large',systemOnly:true,
+    valueFloor:presentation?.valueFloor, valueAxisBounds:fixedValueAxisBounds.get(chartId),
+    ...timelineOptions,
     svg:card.querySelector('svg'),stage:card.querySelector('.chart-stage'),
     legend:card.querySelector('.country-chart-legend'),tooltip:card.querySelector('.chart-tooltip')});
 }
@@ -87,7 +97,25 @@ function mountWeeklyTable(host, cards, renderTable) {
   updateAtMidnight();
 }
 
-let frame = 0, resizeObserver, weeklyObserver, weeklyDateTimer;
+let frame = 0, resizeObserver, weeklyObserver, weeklyDateTimer, timelineObserver;
+
+function mountSharedTimeline(cards, render) {
+  const cursors = new Map();
+  const timeline = {
+    endDate:'',
+    registerCursor:(svg, update)=>cursors.set(svg, update),
+    moveCursor:date=>cursors.forEach(update=>update(date)),
+  };
+  timelineObserver?.disconnect();
+  timelineObserver = new MutationObserver(() => {
+    const latest = cards.map(card=>card.dataset.seriesLatestDate || '').sort().at(-1);
+    if (latest === timeline.endDate) return;
+    timeline.endDate = latest;
+    cards.forEach(render);
+  });
+  cards.forEach(card=>timelineObserver.observe(card,{attributes:true,attributeFilter:['data-series-latest-date']}));
+  return timeline;
+}
 function stopWeeklyTable() {
   weeklyObserver?.disconnect();
   clearTimeout(weeklyDateTimer);
@@ -113,9 +141,10 @@ async function mount() {
     const groups = sections.map(({id,title,count}) => {
       const charts = [...definitions.values()].filter(chart => chart.sectionId === id);
       if (charts.length !== count) throw Error(title + '图表定义不完整，应为 ' + count + ' 张');
+      const linked = route==='nr_spread_pricing' && id==='nr-basis-drivers';
       return `<section class="thailand-chart-section" data-section-id="${escape(id)}">
         <header class="thailand-section-heading"><h2>${escape(title)}</h2></header>
-        <div class="thailand-chart-grid" data-section-source="${escape(id)}">${charts.map(chart=>cardMarkup(chart,route)).join('')}</div>
+        <div class="thailand-chart-grid${linked?' nr-pricing-timeline-grid':''}" data-section-source="${escape(id)}">${charts.map(chart=>cardMarkup(chart,route)).join('')}</div>
       </section>`;
     });
     host.dataset.expectedCharts = expected;
@@ -123,10 +152,14 @@ async function mount() {
     const weeklyScope = showWeekly ? '按北京时间，本期取本周最新日度实报日期，上期取该日期的 7 天前；若本周无日度实报，以今天作对比基准。价格、基差和毛利仅取表头对应日实报值，缺报留空；开工率和库存取各自所在自然周（周一至周日）的实报周值，不跨周补值。两期均有值才算变化，开工率差值为百分点；仅基期值大于零时显示周环比。' : '';
     const inventoryWeeklyScope = route === 'rubber_inventory' ? '周度库存表按最近三个总库存报告日对齐同日周值，变化为相邻报告期差值，缺值不补。表内 NR 期货库存为平衡表周值，与钢联日度 NR 仓单序列不同。' : '';
     host.innerHTML = (page.weeklyTable?'<div data-summary-weekly></div>':'') + groups.join('') +
-      `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(weeklyScope + inventoryWeeklyScope + page.scope)}</p>`;
+      (page.scope ? `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(weeklyScope + inventoryWeeklyScope + page.scope)}</p>` : '');
     const cards = [...host.querySelectorAll('[data-summary-chart]')];
     if (page.weeklyTable) mountWeeklyTable(host,cards,resultFor=>page.weeklyTable(definitions,resultFor));
-    const render = card => renderCard(card,definitions.get(card.dataset.summaryChart));
+    const linkedCards = [...host.querySelectorAll('.nr-pricing-timeline-grid > [data-summary-chart]')];
+    const render = card => renderCard(card,definitions.get(card.dataset.summaryChart), linkedCards.includes(card) ? {
+      sharedTimeline, showTimelineAxis:card===linkedCards.at(-1),
+    } : undefined);
+    const sharedTimeline = linkedCards.length ? mountSharedTimeline(linkedCards, render) : null;
     cards.forEach(render);
     resizeObserver?.disconnect();
     if ('ResizeObserver' in window) {
@@ -148,6 +181,7 @@ function schedule() {
 if (app) new MutationObserver(schedule).observe(app,{childList:true,subtree:true});
 window.addEventListener('hashchange',() => {
   resizeObserver?.disconnect();
+  timelineObserver?.disconnect();
   stopWeeklyTable();
   schedule();
 });

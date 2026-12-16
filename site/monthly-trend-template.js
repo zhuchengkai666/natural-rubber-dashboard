@@ -1,11 +1,17 @@
-// Continuous calendar-month template. The data client still owns scalar caching.
+// Continuous calendar template. The data client still owns scalar caching.
 import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from './value-axis-zero.js?v=20261202a';
 
 export const TREND_TEMPLATE = 'monthly-trend';
+export const DAILY_TREND_TEMPLATE = 'daily-trend';
+export const isTrendTemplate = template => template === TREND_TEMPLATE || template === DAILY_TREND_TEMPLATE;
 const colors = ['#92989e', '#438bc4', '#c57934'];
+const dailyColors = ['#416e9b', '#bd7734', '#218476', '#804ba4'];
 const valid = v => v !== null && v !== undefined && Number.isFinite(v);
 export const monthIndex = value => {const [y,m]=String(value).slice(0,7).split('-').map(Number); return y*12+m-1;};
 const monthLabel = i => `${Math.floor(i/12)}-${String(i%12+1).padStart(2,'0')}`;
+const dayMs = 86400000;
+const dayIndex = value => Date.parse(value)/dayMs;
+const dayLabel = i => new Date(i*dayMs).toISOString().slice(0,10);
 // Public chart data uses percentage points (50 means 50%).  Keep the
 // legacy decimal-ratio spellings here only so an old saved chart can still
 // be opened once and converted at the display boundary.
@@ -14,7 +20,10 @@ const normalizedUnit = unit => (unit === '％' || legacyRatioUnits.has(unit)) ? 
 
 export function trendQueries(chart) {
   const entries=Object.entries(chart.bindings || {});
-  if (!entries.length || entries.length>3) throw Error('非季节性图请选择 1–3 个指标');
+  const daily=chart.template===DAILY_TREND_TEMPLATE;
+  const limit=daily?4:3;
+  if (!entries.length || entries.length>limit) throw Error(`非季节性图请选择 1–${limit} 个指标`);
+  if(daily && chart.annotations?.length) throw Error('日度时间序列暂不支持图表标注');
   for(const a of chart.annotations||[]) {
     if(a.type==='horizontal') {if(a.value===''||a.value==null||!Number.isFinite(Number(a.value)))throw Error('水平虚线请填写有效数值');}
     else {
@@ -23,10 +32,12 @@ export function trendQueries(chart) {
       if(!followLatest&&['shade','box'].includes(a.type)&&(!/^\d{4}-(0[1-9]|1[0-2])$/.test(a.end||'')||a.end<a.start))throw Error('标注结束月份无效或早于开始月份');
     }
   }
-  return entries.map(([alias,id])=>({bindings:{[alias]:id},bindingFilters:{[alias]:chart.bindingFilters?.[alias]||{}},expression:alias,unit:'',startDate:chart.startDate,endDate:chart.endDate,template:'monthly'}));
+  return entries.map(([alias,id])=>({bindings:{[alias]:id},bindingFilters:{[alias]:chart.bindingFilters?.[alias]||{}},expression:alias,unit:'',startDate:chart.startDate,endDate:chart.endDate,template:daily?'daily':'monthly'}));
 }
 
 export function combineTrend(chart, results) {
+  const daily=chart.template===DAILY_TREND_TEMPLATE;
+  const frequency=daily?'daily':'monthly';
   const axes={}, bindings={};
   Object.keys(chart.bindings).forEach((alias,index)=>{
     const unit=normalizedUnit(results[index].unit||''),axis=chart.lineOptions?.[alias]?.axis||'left';
@@ -36,14 +47,14 @@ export function combineTrend(chart, results) {
   });
   const lines=Object.keys(chart.bindings).map((alias,index)=>{
     const result=results[index], opt=chart.lineOptions?.[alias]||{};
-    if(result.frequency && result.frequency!=='monthly') throw Error('非季节性图只支持月度指标');
+    if(result.frequency && result.frequency!==frequency) throw Error(`请选择${daily?'日度或按原日期记录的周度':'月度'}指标`);
     const rawSourceUnit=result.unit||'', sourceUnit=normalizedUnit(rawSourceUnit), axis=opt.axis||'left',unit=axes[axis]||sourceUnit;
     const factor=legacyRatioUnits.has(rawSourceUnit)&&unit==='%'?100:1;
     if(opt.transform==='complement' && sourceUnit && sourceUnit!=='%') throw Error('互补变换仅适用于占比指标');
     const meta=result.bindings?.[alias]||{};
     const label=opt.label||meta.label||alias;
     bindings[alias]={...meta,label,unit};
-    return {...opt,alias,label,axis,unit,sourceUnit,factor,color:colors[index],result,points:(result.points||[]).map(p=>{
+    return {...opt,alias,label,axis,unit,sourceUnit,factor,color:(daily?dailyColors:colors)[index],result,points:(result.points||[]).map(p=>{
       if(!valid(p.value))return {...p};
       const value=p.value*factor;
       return {...p,value:opt.transform==='complement'?100-value:value};
@@ -55,8 +66,8 @@ export function combineTrend(chart, results) {
   for(const a of chart.annotations||[])if(a.type==='horizontal'&&!lines.some(l=>l.axis===(a.axis||'left')))throw Error('水平虚线所属坐标轴没有指标');
   const states=results.map(r=>r.cache?.state||'ready');
   const state=['blocked','failed','pending','updating'].find(s=>states.includes(s))||'ready';
-  return {ok:true,frequency:'monthly',template:TREND_TEMPLATE,lines,points,bindings,unit:Object.entries(axes).map(([a,u])=>(a==='right'?'右轴 ':'左轴 ')+u).join(' / '),
-    startDate:points[0]?.date,endDate:points.at(-1)?.date,expression:'各指标独立绘制（不相加）',
+  return {ok:true,frequency,template:daily?DAILY_TREND_TEMPLATE:TREND_TEMPLATE,lines,points,bindings,unit:Object.entries(axes).map(([a,u])=>(a==='right'?'右轴 ':'左轴 ')+u).join(' / '),
+    startDate:daily&&chart.startDate&&points.length?chart.startDate:points[0]?.date,endDate:points.at(-1)?.date,expression:'各指标独立绘制（不相加）',
     annotations:chart.annotations||[],_query:JSON.parse(JSON.stringify(chart)),
     cache:{state,key:results.map(r=>r.cache?.key||'').join('|'),computedAt:results.map(r=>r.cache?.computedAt||'').join(' / '),
       sourceVersion:results.map(r=>r.cache?.sourceVersion||'').join('|'),error:results.map(r=>r.cache?.error).filter(Boolean).join('；')}};
@@ -71,11 +82,14 @@ export function trendDomain(values) {
   return [Math.floor((low-pad)/step)*step,Math.ceil((high+pad)/step)*step];
 }
 
-export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=false}) {
-  const [W,H,L,R,T,B]=compact?[580,342,46,528,24,290]:[1100,400,70,1030,27,343];
+export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=false,valueAxisBounds,sharedTimeline,showTimelineAxis=true}) {
+  const daily=payload.template===DAILY_TREND_TEMPLATE;
+  const dateIndex=daily?dayIndex:monthIndex;
+  const [W,H,L,R,T,B]=sharedTimeline?[1100,showTimelineAxis?282:242,70,1030,27,225]:
+    compact?[580,342,46,528,24,290]:[1100,400,70,1030,27,343];
   svg.replaceChildren();legend.replaceChildren();
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');
-  svg.setAttribute('aria-label','连续月份折线图，支持左右坐标轴');
+  svg.setAttribute('aria-label',daily?'连续日期折线图，支持左右坐标轴':'连续月份折线图，支持左右坐标轴');
   // Use the same typography as SVG axis labels, without inherited 16px body text.
   legend.style.font=(compact?'10px':'12px')+' Arial, "Microsoft YaHei", sans-serif';
   legend.style.color='#637080';
@@ -85,17 +99,23 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
   }
   const add=(tag,attrs={},text='',parent=svg)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;parent.appendChild(n);return n;};
   const label=(x,y,text,anchor='middle',fill='#637080')=>add('text',{x,y,'text-anchor':anchor,fill,'font-size':12,'font-family':'Arial, Microsoft YaHei, sans-serif'},text);
-  const lines=payload.lines, dates=payload.points.map(p=>monthIndex(p.date)).filter(Number.isFinite);
+  const lines=payload.lines;
+  const dates=payload.points.map(p=>dateIndex(p.date)).filter(Number.isFinite);
   if(!dates.length) return;
-  const start=Math.min(...dates),end=Math.max(...dates),span=Math.max(1,end-start),step=(R-L)/span;
+  const start=daily?Math.min(...dates,dayIndex(payload.startDate)):Math.min(...dates);
+  const end=sharedTimeline?.endDate?dayIndex(sharedTimeline.endDate):Math.max(...dates);
+  const span=Math.max(1,end-start),step=(R-L)/span;
   const latest=payload.points.reduce((best,p)=>{
-    const month=monthIndex(p.date);
+    const month=dateIndex(p.date);
     return valid(p.value)&&Number.isFinite(month)?Math.max(best,month):best;
   },-Infinity);
   const x=m=>L+(m-start)/span*(R-L);
+  const {min,max}=valueAxisBounds||{};
+  const fixedLeft=Number.isFinite(min)&&Number.isFinite(max)&&min<max;
   const domains={};
   for(const axis of ['left','right']) {
     const assigned=lines.filter(l=>l.axis===axis);if(!assigned.length)continue;
+    if(axis==='left'&&fixedLeft){domains[axis]=[min,max];continue;}
     const values=assigned.flatMap(l=>l.points.map(p=>p.value));
     values.push(...payload.annotations.filter(a=>a.type==='horizontal'&&a.axis===axis).map(a=>Number(a.value)));
     domains[axis]=trendDomain(values);
@@ -113,31 +133,42 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
       'data-trend-annotation':a.type,'data-annotation-start':a.start,'data-annotation-end':monthLabel(through)},'',plot);
     if(a.label && right>=L && left<=R)label(Math.max(L+6,left+6),T+17,a.label,'start');
   }
-  for(let i=0;i<=5;i++){
-    const yy=T+(B-T)*i/5;
+  const intervals=fixedLeft?6:5;
+  for(let i=0;i<=intervals;i++){
+    const yy=T+(B-T)*i/intervals;
     if(!zeros.some(z=>Math.abs(z.yy-yy)<0.01))add('line',{x1:L,x2:R,y1:yy,y2:yy,stroke:'#e7ebee'});
     for(const [axis,[lo,hi]] of Object.entries(domains)) {
       const unit=lines.find(l=>l.axis===axis)?.unit;
-      const tick=hi-(hi-lo)*i/5;
+      const tick=hi-(hi-lo)*i/intervals;
       const tickLabel=label(axis==='left'?L-9:R+9,yy+4,tick.toLocaleString('zh-CN',{maximumFractionDigits:2})+(unit==='%'?'%':''),axis==='left'?'end':'start');
       if(zeros.some(z=>z.axis===axis&&Math.abs(z.yy-yy)<0.01))tickLabel.setAttribute('style',zeroTickStyle);
     }
   }
   for(const axis of Object.keys(domains))label(axis==='left'?L:R,14,(axis==='left'?'左轴 ':'右轴 ')+(lines.find(l=>l.axis===axis)?.unit||''),axis==='left'?'start':'end');
-  const tickStep=Math.max(1,Math.ceil((span+1)/(compact?12:24)));
-  for(let m=start;m<=end;m++){
-    if((m-start)%tickStep===0)label(x(m),B+21,String(m%12+1));
-    if(m%12===0 || m===start){add('line',{x1:x(m),x2:x(m),y1:T,y2:B,stroke:'#d4dce3','stroke-dasharray':'3 4'});label(x(m)+4,B+43,String(Math.floor(m/12)),'start');}
+  const firstMonth=daily?monthIndex(dayLabel(start)):start, lastMonth=daily?monthIndex(dayLabel(end)):end;
+  const tickStep=Math.max(1,Math.ceil((lastMonth-firstMonth+1)/(compact?12:24)));
+  for(let m=firstMonth;m<=lastMonth;m++){
+    const at=daily?dayIndex(monthLabel(m)+'-01'):m;
+    const atX=x(Math.max(start,at));
+    if(showTimelineAxis&&(m-firstMonth)%tickStep===0)label(atX,B+21,String(m%12+1));
+    if(m%12===0 || m===firstMonth){
+      add('line',{x1:atX,x2:atX,y1:T,y2:B,stroke:'#d4dce3','stroke-dasharray':'3 4'});
+      if(showTimelineAxis)label(atX+4,B+43,String(Math.floor(m/12)),'start');
+    }
   }
   zeros.forEach(({axis,yy},i)=>{
     if(!zeros.slice(0,i).some(z=>Math.abs(z.yy-yy)<0.01))add('line',{x1:L,x2:R,y1:yy,y2:yy,...zeroLineAttributes(axis)},'',plot);
   });
   lines.forEach(line=>{
     let path='',last=null;
-    for(const p of line.points){const m=monthIndex(p.date);if(!valid(p.value)){last=null;continue;}path+=(last!==null&&m===last+1?'L':'M')+x(m)+','+y(p.value,line.axis);last=m;}
-    add('path',{d:path,fill:'none',stroke:line.color,'stroke-width':2.5,'stroke-dasharray':line.dashed?'7 4':''},'',plot);
+    const bridgeGaps=daily&&line.connectGaps;
+    const gap=bridgeGaps?Infinity:daily?10:1;
+    const positions=line.points.filter(p=>!bridgeGaps||valid(p.value)).map(p=>({at:dateIndex(p.date),value:p.value}));
+    const connects=(a,b)=>valid(a?.value)&&valid(b?.value)&&b.at-a.at>0&&b.at-a.at<=gap;
+    for(const p of positions){if(!valid(p.value)){last=null;continue;}path+=(connects(last,p)?'L':'M')+x(p.at)+','+y(p.value,line.axis);last=p;}
+    add('path',{d:path,fill:'none',stroke:line.color,'stroke-width':daily?1.7:2.5,'stroke-dasharray':line.dashed?'7 4':'','data-trend-series':line.alias},'',plot);
     // Isolated observations must remain visible even when all neighbours are missing.
-    for(const p of line.points.filter(p=>valid(p.value)))add('circle',{cx:x(monthIndex(p.date)),cy:y(p.value,line.axis),r:2,fill:line.color},'',plot);
+    positions.forEach((p,i)=>{if(valid(p.value)&&(!daily||(!connects(positions[i-1],p)&&!connects(p,positions[i+1]))))add('circle',{cx:x(p.at),cy:y(p.value,line.axis),r:2,fill:line.color},'',plot);});
     const values=line.points.map(p=>p.value).filter(valid);
     if(line.mean&&values.length){const mean=values.reduce((a,b)=>a+b,0)/values.length;add('line',{x1:L,x2:R,y1:y(mean,line.axis),y2:y(mean,line.axis),stroke:line.color,'stroke-width':1.7,'stroke-dasharray':'8 5'},'',plot);}
     const item=document.createElement('span');item.style.cssText='display:inline-flex;align-items:center;gap:5px;margin-right:18px;';
@@ -148,19 +179,29 @@ export function renderMonthlyTrend({svg,stage,tooltip,legend,payload,compact=fal
     if(a.type==='horizontal'){const yy=y(Number(a.value),a.axis||'left');add('line',{x1:L,x2:R,y1:yy,y2:yy,stroke:'#a35c47','stroke-dasharray':'7 5'},'',plot);if(a.label)label(R-5,yy-5,a.label,'end');}
     if(a.type==='vertical'){const xx=x(monthIndex(a.start));add('line',{x1:xx,x2:xx,y1:T,y2:B,stroke:'#a35c47','stroke-dasharray':'7 5'},'',plot);if(a.label&&xx>=L&&xx<=R)label(xx+5,T+17,a.label,'start');}
   }
-  const cursor=add('line',{x1:L,x2:L,y1:T,y2:B,stroke:'#697786','stroke-dasharray':'3 3',visibility:'hidden'});
+  const cursor=add('line',{x1:L,x2:L,y1:T,y2:B,stroke:'#697786','stroke-dasharray':'3 3',visibility:'hidden','data-trend-cursor':''});
+  const setCursor=date=>{
+    const visible=Number.isFinite(date)&&date>=start&&date<=end;
+    if(visible){cursor.setAttribute('x1',x(date));cursor.setAttribute('x2',x(date));}
+    cursor.setAttribute('visibility',visible?'visible':'hidden');
+  };
+  sharedTimeline?.registerCursor(svg,setCursor);
+  const moveCursor=sharedTimeline?.moveCursor||setCursor;
+  const hoverValues=lines.map(line=>new Map(line.points.map(p=>[dateIndex(p.date),p.value])));
   add('rect',{x:L,y:T,width:R-L,height:B-T,fill:'transparent','pointer-events':'all'});
   tooltip.hidden=true;tooltip.style.display='none';
   svg.onpointermove=event=>{
     const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
     const local=point.matrixTransform(svg.getScreenCTM().inverse());
     if(local.x<L||local.x>R||local.y<T||local.y>B){svg.onpointerleave();return;}
-    const month=Math.round(start+(local.x-L)/(R-L)*span), key=monthLabel(month);
-    cursor.setAttribute('x1',x(month));cursor.setAttribute('x2',x(month));cursor.setAttribute('visibility','visible');
+    const at=start+(local.x-L)/(R-L)*span;
+    const date=daily&&!sharedTimeline?dates.reduce((best,next)=>Math.abs(next-at)<Math.abs(best-at)?next:best):Math.round(at);
+    const key=daily?dayLabel(date):monthLabel(date);
+    moveCursor(date);
     tooltip.replaceChildren();const heading=document.createElement('strong');heading.textContent=key;tooltip.append(heading);
-    lines.forEach(line=>{const p=line.points.find(p=>p.date.slice(0,7)===key);const row=document.createElement('div');row.textContent=`${line.label}：${valid(p?.value)?p.value.toLocaleString('zh-CN',{maximumFractionDigits:3})+' '+line.unit:'—（缺失）'}${line.axis==='right'?'（右轴）':''}`;tooltip.append(row);});
+    lines.forEach((line,index)=>{const value=hoverValues[index].get(date);const row=document.createElement('div');row.textContent=`${line.label}：${valid(value)?value.toLocaleString('zh-CN',{maximumFractionDigits:3})+' '+line.unit:'—（缺失）'}${line.axis==='right'?'（右轴）':''}`;tooltip.append(row);});
     tooltip.hidden=false;tooltip.style.display='block';const rect=stage.getBoundingClientRect();
     tooltip.style.left=Math.max(0,Math.min(event.clientX-rect.left+12,rect.width-tooltip.offsetWidth))+'px';tooltip.style.top=Math.max(0,event.clientY-rect.top-tooltip.offsetHeight-12)+'px';
   };
-  svg.onpointerleave=()=>{cursor.setAttribute('visibility','hidden');tooltip.hidden=true;tooltip.style.display='none';};
+  svg.onpointerleave=()=>{moveCursor(null);tooltip.hidden=true;tooltip.style.display='none';};
 }

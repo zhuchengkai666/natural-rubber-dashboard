@@ -7,8 +7,8 @@ import {
 const runtimeKey = Symbol.for('rubber.dashboard.chart-runtime.v2');
 const runtimeState = window[runtimeKey] ||= {registry:new WeakMap(),activeCards:new Map(),watchersInstalled:false};
 const editableChartRegistry = runtimeState.registry;
-import { requestChartSeries, systemChartDefinitions, chartTemplateOptions, chartTooltipModel } from './dashboard-chart-data-v1.js?v=20261207balanceforecast';
-import { renderMonthlyTrend, TREND_TEMPLATE } from './monthly-trend-template.js?v=20261203shade';
+import { requestChartSeries, systemChartDefinitions, chartTemplateOptions, chartTooltipModel } from './dashboard-chart-data-v1.js?v=20261214nrlinked';
+import { renderMonthlyTrend, isTrendTemplate } from './monthly-trend-template.js?v=20261214nrlinked';
 const activeCards = runtimeState.activeCards;
 
 function cleanDefinition(card, definition = {}) {
@@ -112,6 +112,7 @@ export function renderEditableDailyChart({ card, chartId, sourceLabel, title, un
 function drawResult(card, entry) {
   const result=entry.payload;
   if(!result)return;
+  const trend=isTrendTemplate(entry.definition.chart.template);
   card.dataset.seriesState=result.cache?.state||'ready';
   let badge=card.querySelector('[data-system-series-status]');
   if(!badge){badge=document.createElement('span');badge.dataset.systemSeriesStatus='true';badge.dataset.exportUi='true';card.querySelector('header')?.appendChild(badge);}
@@ -126,7 +127,7 @@ function drawResult(card, entry) {
     if(model.notes.length)lines.push('说明：'+model.notes.join('；'));
     heading.title=lines.join('\n');
   }
-  if(!result.points?.length&&['pending','updating','failed','blocked'].includes(result.cache?.state)){
+  if((trend && !result.lines) || (!result.points?.length&&['pending','updating','failed','blocked'].includes(result.cache?.state))){
     card.dataset.chartReady='false';
     entry.options.svg?.replaceChildren();
     entry.options.legend?.replaceChildren();
@@ -140,7 +141,7 @@ function drawResult(card, entry) {
   const latest=(options.series||[]).filter(p=>Number.isFinite(p.value)).reduce((a,b)=>!a||b.date>a.date?b:a,null);
   card.dataset.seriesLatestDate=latest?.date||'';
   card.dataset.seriesLatestValue=latest?.value??'';
-  if (result.template === TREND_TEMPLATE) renderMonthlyTrend({...options,payload:result,compact:card.dataset.chartSize==='third'});
+  if (trend) renderMonthlyTrend({...options,payload:result,compact:card.dataset.chartSize==='third'});
   else if (entry.frequency === 'monthly') renderSeasonalChart(options);
   else renderDailySeasonalChart(options);
   card.dataset.chartReady='true';
@@ -149,18 +150,30 @@ function drawResult(card, entry) {
 
 async function refreshCard(card, entry, force=false) {
   if(entry.busy){if(force)entry.forceAfterBusy=true;return;}
+  const {template,bindings}=entry.definition.chart;
+  const trend=isTrendTemplate(template);
   entry.busy=true;
   try {
     const result=await requestChartSeries(entry.definition.chart,force);
     if(activeCards.get(card)!==entry||!card.isConnected)return;
-    if(!result.points?.length&&entry.payload?.points?.length&&result.cache?.state!=='ready'&&entry.payload.cache?.key===result.cache?.key) {
+    if(trend && (result.template!==template || result.lines?.length!==Object.keys(bindings).length ||
+        !result.lines.every(line=>Array.isArray(line.points)))) {
+      throw Error('时间序列返回格式不匹配，请刷新页面后重试');
+    }
+    const state=result.cache?.state||'ready';
+    if(trend && state!=='ready' && entry.lastReadyTrend) {
+      const previous=entry.lastReadyTrend;
+      entry.payload={...previous,cache:{...previous.cache,state,error:result.cache.error}};
+    } else if(!result.points?.length&&entry.payload?.points?.length&&result.cache?.state!=='ready'&&entry.payload.cache?.key===result.cache?.key) {
       entry.payload={...entry.payload,cache:{...entry.payload.cache,state:result.cache.state,error:result.cache.error}};
     } else entry.payload=result;
     const key=JSON.stringify(result.cache);
     if(key!==entry.rendered){entry.rendered=key;drawResult(card,entry);}
+    if(trend && state==='ready' && result.points?.length) entry.lastReadyTrend=result;
   }catch(error){
     if(activeCards.get(card)!==entry||!card.isConnected)return;
-    entry.payload={...(entry.payload||{}),cache:{...entry.payload?.cache,state:'failed',error:error.message}};
+    const previous=trend?entry.lastReadyTrend:entry.payload;
+    entry.payload={...previous,cache:{...previous?.cache,state:'failed',error:error.message}};
     entry.rendered=null;
     drawResult(card,entry);
   }
@@ -212,7 +225,7 @@ function renderSystemChart(card, id, options, frequency) {
   if(previous?.id===id&&previous.route===route){
     previous.options=options;
     if(previous.definition)bindDefinition(card,previous.definition);
-    const layout=card.clientWidth+'|'+card.dataset.chartSize;
+    const layout=card.clientWidth+'|'+card.dataset.chartSize+'|'+(options.sharedTimeline?.endDate||'');
     if(previous.payload && previous.layout!==layout && !card.classList.contains('has-custom-chart-override')){previous.layout=layout;drawResult(card,previous);}
     return;
   }
@@ -226,7 +239,7 @@ function bindDefinition(card, definition) {
   if(JSON.stringify(current?.chart)===JSON.stringify(definition.chart) && JSON.stringify(current?.metrics)===JSON.stringify(metrics))return;
   registerEditableChart(card,{...current,chart:definition.chart,
     metrics,
-    chartType:definition.chart.template===TREND_TEMPLATE ? TREND_TEMPLATE : current?.chartType,
+    chartType:isTrendTemplate(definition.chart.template) ? definition.chart.template : current?.chartType,
     parameters:{...current?.parameters,template:definition.chart.template}});
 }
 

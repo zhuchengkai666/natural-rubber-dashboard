@@ -3,9 +3,9 @@ import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalCha
 
 installChartTemplateStyles();
 
-import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261207balanceforecast";
+import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261214nrlinked";
 
-import { renderMonthlyTrend } from "./monthly-trend-template.js?v=20261205thirdlegend";
+import { renderMonthlyTrend, isTrendTemplate } from "./monthly-trend-template.js?v=20261214nrlinked";
 
 import { orderedGroups } from "./dashboard-section-order-v1.js?v=20260916a";
 
@@ -120,7 +120,7 @@ function customChartCardMarkup(chart, sectionId, index, editor = false, direct =
   const compactCapture = query.get('native-export') === '1' && query.get('capture-third-chart') === chart.id;
   const size = compactCapture ? 'third' : customChartSize(chart.size);
   const cardClass = "custom-chart-card country-chart";
-  const hasYoyAxis = chart.template !== "monthly-trend" && chart.template !== "daily" && chart.template !== "futures-spread";
+  const hasYoyAxis = !isTrendTemplate(chart.template) && chart.template !== "daily" && chart.template !== "futures-spread";
   return '<article class="' + cardClass + '" data-custom-chart-id="' + customEscape(chart.id) + '" data-section-id="' + customEscape(sectionId) + '" data-chart-index="' + index + '" data-chart-size="' + size + '">' +
     '<header class="country-chart-header custom-chart-header" tabindex="0" aria-label="' + customEscape(chart.title || '未命名折线图') + '，查看图表口径" data-chart-expression="' + customEscape(chart.expression || '') + '"><div><h2' + ('') + '>' + customEscape(chart.title || "未命名折线图") + '</h2></div>' +
       '<div class="country-chart-meta"><span class="custom-chart-unit">单位 / ' + customEscape(unit) + '</span><span class="custom-chart-yoy"' + (hasYoyAxis ? '' : ' hidden') + '>同比 / %</span></div></header>' +
@@ -576,8 +576,8 @@ function customShowChartDetails(header) {
   header.setAttribute('aria-describedby', customDetailPopup.id);
   const title = header.querySelector('h2')?.textContent?.trim() || '未命名折线图';
   const model = chartTooltipModel(payload || {}, title, header.dataset.chartExpression || '');
-  if(payload?.template==='monthly-trend') {
-    model.formula.text='连续月份，各条折线独立展示；不按年份叠加、不计算合计或同比柱。';
+  if(isTrendTemplate(payload?.template)) {
+    model.formula.text='连续时间轴，各条折线按实际日期独立展示。';
     model.formula.raw=payload.lines.map(l=>l.label+'：'+(l.transform==='complement'?(l.unit==='比值'?'1−原指标':'100−显示值'):'原指标')+'，'+(l.axis==='right'?'右轴':'左轴')).join('；');
     model.notes=payload.lines.flatMap(l=>[
       ...(l.note?[l.label+'：'+l.note]:[]),
@@ -696,7 +696,7 @@ function customRenderChart(card, payload) {
   const unitNode = card.querySelector(".custom-chart-unit");
   if (unitNode) unitNode.textContent = `单位 / ${payload.unit || "—"}`;
   const yoyNode = card.querySelector(".custom-chart-yoy");
-  if (yoyNode) yoyNode.hidden = payload.template === "monthly-trend" || payload.frequency === "daily";
+  if (yoyNode) yoyNode.hidden = isTrendTemplate(payload.template) || payload.frequency === "daily";
   customChartDetails.set(card, payload);
   if (customDetailAnchor?.closest('.custom-chart-card') === card) customShowChartDetails(customDetailAnchor);
   card.querySelector(".custom-chart-empty")?.remove();
@@ -725,7 +725,7 @@ function customRenderChart(card, payload) {
     tooltipUnit: payload.unit || "",
     balanceForecast: payload.parameters?.balanceForecast === true,
   };
-  if (payload.template === 'monthly-trend') {
+  if (isTrendTemplate(payload.template)) {
     renderMonthlyTrend({ ...common, payload, compact: card.dataset.chartSize === 'third' });
   } else if (payload.frequency === "daily") {
     const size = customChartSize(card.dataset.chartSize);

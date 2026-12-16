@@ -3,6 +3,10 @@ const syntheticTradePages = [
   ['china_synthetic_rubber','中国合成橡胶'], ['korea_synthetic_rubber','韩国合成橡胶'],
 ];
 const builtin = [
+  ['topic_research','专题研究','',''],
+  ['nr_spread_pricing','NR月差定价','topic_research','nr_spread_pricing'],
+  ['international_demand_observation','国际需求观察','topic_research','international_demand_observation'],
+  ['latex_diversion_observation','胶水分流观察','topic_research','latex_diversion_observation'],
   ['price_spread','价格/价差','','price_spread'],
   ['rubber_inventory','库存','','rubber_inventory'],
   ['rubber_balance_forecast','平衡表预测','','rubber_balance_forecast'],
@@ -19,7 +23,7 @@ const builtin = [
   ['countries','分国别','rubber_export','countries'],
   ['products','分胶种','rubber_export','products'],
   ['producer_export','其他国家进出口','',''],
-  ...[['international_demand_observation','国际需求观察'],['latex_diversion_observation','胶水分流观察'],['thailand','泰国'],['vietnam','越南'],
+  ...[['thailand','泰国'],['vietnam','越南'],
       ['indonesia','印尼'],['malaysia','马来西亚'],['cote_divoire','科特迪瓦'],['united_states','美国'],
       ['european_union','欧盟'],['india','印度'],['japan','日本'],['south_korea','韩国']]
       .map(([id,label])=>[id,label,'producer_export',id]),
@@ -41,8 +45,9 @@ function nodes() {
   const pages = (window.customDashboardPages || []).filter(p=>!p.isDeleted);
   const pageIds = new Set(pages.map(p=>'page-'+p.id));
   const legacyTrade = !navigation.nodes.some(n=>n.id==='synthetic_tracking');
-  const result = navigation.nodes.filter(n=>(!n.id.startsWith('page-') || pageIds.has(n.id)) &&
+  let result = navigation.nodes.filter(n=>(!n.id.startsWith('page-') || pageIds.has(n.id)) &&
     (!legacyTrade || !syntheticTradePages.some(([route])=>n.id===route && n.route===route))).map(n=>({...n}));
+  const addResearchGroup = !result.some(n=>n.id==='topic_research');
   const addDemandGroup = !result.some(n=>n.id==='demand_tracking');
   if (legacyTrade) {
     for (const n of result) {
@@ -81,11 +86,17 @@ function nodes() {
       const last = result.findLastIndex(x=>x.id===afterId || x.parentId===afterId);
       if (last >= 0) { result.splice(last+1,0,{...n}); continue; }
     }
-    if (n.id === 'latex_diversion_observation') {
-      const demandIndex = result.findIndex(x=>x.id==='international_demand_observation');
-      if (demandIndex >= 0) { result.splice(demandIndex + 1, 0, {...n}); continue; }
-    }
     result.push({...n});
+  }
+  // Adopt the two existing pages into the new group once. Keep unrelated saved
+  // navigation and honor later changes made in the directory editor.
+  if (addResearchGroup) {
+    const group = builtin.filter(n=>n.id==='topic_research' || n.parentId==='topic_research');
+    const saved = new Map(result.map(n=>[n.id,n]));
+    const ids = new Set(group.map(n=>n.id));
+    result = result.filter(n=>!ids.has(n.id));
+    const priceIndex = result.findIndex(n=>n.id==='price_spread');
+    result.splice(Math.max(0,priceIndex),0,...group.map(n=>({...n,...saved.get(n.id),parentId:n.parentId})));
   }
   // Older saved navigation already contains tire_export as its own root.
   // Migrate when introducing the group; thereafter preserve explicit edits.

@@ -1,11 +1,9 @@
 import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261207balanceforecast";
-import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261207balanceforecast";
+import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261214nrlinked";
 import { compactTableDisplayNote, compactTableUnitLabel } from "./dashboard-table-utils-v1.js?v=20260822c";
 
 const producerApp = document.querySelector("#app");
 const producerRoutes = [
-  { key: "international_demand_observation", label: "国际需求观察", sub: "INTERNATIONAL DEMAND" },
-  { key: "latex_diversion_observation", label: "胶水分流观察", sub: "LATEX DIVERSION" },
   { key: "thailand", label: "泰国", sub: "THAILAND" },
   { key: "vietnam", label: "越南", sub: "VIETNAM" },
   { key: "indonesia", label: "印尼", sub: "INDONESIA" },
@@ -104,7 +102,7 @@ function producerNavMarkup(route) {
 function ensureProducerNavigation() {
   if (window.dashboardNavigationRender) return;
   const route = activePrimaryRoute();
-  const producerButton = producerApp?.querySelector('.nav-item[data-route="international_demand_observation"], .nav-item[data-route="thailand"]');
+  const producerButton = producerApp?.querySelector('.nav-item[data-route="thailand"]');
   if (!producerButton) return;
 
   const primaryTitle = producerButton.querySelector(".nav-copy strong");

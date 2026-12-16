@@ -1,4 +1,4 @@
-import { TREND_TEMPLATE, trendQueries, combineTrend } from './monthly-trend-template.js?v=20261203shade';
+import { isTrendTemplate, trendQueries, combineTrend } from './monthly-trend-template.js?v=20261214nrlinked';
 // A versioned global scheduler also survives accidental duplicate module URLs.
 // It shares requests, not completed values: source checks remain server-owned.
 const requestState = globalThis[Symbol.for('rubber.dashboard.chart-data.requests.20261106a')] ||= {
@@ -58,7 +58,7 @@ async function sendBatch(batch) {
   }
 }
 export function requestChartSeries(chart, force = false) {
-  if (chart.template === TREND_TEMPLATE) {
+  if (isTrendTemplate(chart.template)) {
     const snapshot=JSON.parse(JSON.stringify(chart));
     return Promise.all(trendQueries(snapshot).map(q=>requestChartSeries(q,force))).then(results=>combineTrend(snapshot,results));
   }
@@ -93,7 +93,7 @@ export function systemChartDefinitions(route) {
   return pages.get(route);
 }
 
-export const CHART_TEMPLATES=Object.freeze({monthly:'月度模板','monthly-trend':'月度模块-非季节性图',daily:'日度模板',spread:'月差专用'});
+export const CHART_TEMPLATES=Object.freeze({monthly:'月度模板','monthly-trend':'月度模块-非季节性图',daily:'日度模板','daily-trend':'日度时间序列',spread:'月差专用'});
 
 // Keep chart-definition explanations readable in both the custom editor popup
 // and the unified system-chart title tooltip.  Internal metric ids and cache

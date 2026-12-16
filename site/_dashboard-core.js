@@ -14,6 +14,7 @@ function dashboardEscapeHtml(value) {
 }
 
 const routeMeta = {
+  nr_spread_pricing: { title: 'NR月差定价', kicker: 'TOPIC RESEARCH', description: '跟踪交割品兑现基差和仓单，观察 NR 月差。' },
   china_butadiene: { title: '中国丁二烯进出口', kicker: 'SYNTHETIC / CHINA BD', description: '', synthetic: true },
   korea_butadiene: { title: '韩国丁二烯进出口', kicker: 'SYNTHETIC / KOREA BD', description: '', synthetic: true },
   china_synthetic_rubber: { title: '中国合成橡胶进出口', kicker: 'SYNTHETIC / CHINA BR + SBR', description: '', synthetic: true },
@@ -45,8 +46,6 @@ const rubberExportChildren = [
 ];
 
 const producerExportChildren = [
-  { key: "international_demand_observation", label: "国际需求观察", sub: "INTERNATIONAL DEMAND" },
-  { key: "latex_diversion_observation", label: "胶水分流观察", sub: "LATEX DIVERSION" },
   { key: "thailand", label: "泰国", sub: "THAILAND" },
   { key: "vietnam", label: "越南", sub: "VIETNAM" }
 ];
@@ -195,6 +194,8 @@ function shellMarkup(route) {
   const isBalance = route.primary === "rubber_balance_forecast";
   const isIndicatorSummary = isDemand || isInventory || isBalance || route.primary === "synthetic_indicator_summary";
   const isPriceSpread = route.primary === "price_spread";
+  const isNrPricing = route.primary === "nr_spread_pricing";
+  const hideMarketMeta = isIndicatorSummary || isPriceSpread || isNrPricing;
   const pageTitle = route.selected ? route.selected.label : meta.title;
   const pageDescription = route.primary === "custom_analysis" && route.selected
     ? "按已保存的 DuckDB 指标和公式实时生成折线图。"
@@ -207,9 +208,9 @@ function shellMarkup(route) {
   const introNote = isWeatherHistory ? "LOCAL / LATEST FILE" : isWeatherDriver ? "基于已同步图表" : isCustom ? "DUCKDB / FORMULA / LINE" : isPositionRank ? "DAILY / LONG / SHORT / NET" : "MONTHLY / YTD / YOY";
   const introStamp = isWeatherDriver
     ? '<div class="intro-stamp weather-driver-actions"><small data-weather-last-updated>最后成功更新：读取中</small><small data-weather-refresh-status role="status" aria-live="polite"></small></div>'
-    : isIndicatorSummary || isPriceSpread ? '' : '<div class="intro-stamp"><span>UNIT</span><strong>' + introUnit + '</strong><small>' + introNote + '</small></div>';
-  const headerMarkup = isWeatherHistory ? '' : '<header class="topbar"><div class="breadcrumb"><span>' + (isWeatherDriver ? 'WEATHER' : isDemand ? 'CHINA DEMAND' : isInventory ? 'MARKET' : isIndicatorSummary ? 'SYNTHETIC' : isPositionRank ? 'FUTURES' : isPriceSpread ? 'MARKET' : 'CN CUSTOMS') + '</span><i>/</i><span>' + meta.kicker + '</span></div>' +
-    (isIndicatorSummary || isPriceSpread ? '' : '<div class="topbar-meta"><span class="update-dot"></span><span>' + (isWeatherDriver ? '最后更新' : isCustom ? '数据方式' : isPositionRank ? '最新交易日' : '最新月份') + '</span><strong' + (isWeatherDriver ? ' data-weather-header-updated' : '') + '>' + latestHeader + '</strong></div>') + '</header>';
+    : hideMarketMeta ? '' : '<div class="intro-stamp"><span>UNIT</span><strong>' + introUnit + '</strong><small>' + introNote + '</small></div>';
+  const headerMarkup = isWeatherHistory ? '' : '<header class="topbar"><div class="breadcrumb"><span>' + (isNrPricing ? 'ANALYSIS' : isWeatherDriver ? 'WEATHER' : isDemand ? 'CHINA DEMAND' : isInventory ? 'MARKET' : isIndicatorSummary ? 'SYNTHETIC' : isPositionRank ? 'FUTURES' : isPriceSpread ? 'MARKET' : 'CN CUSTOMS') + '</span><i>/</i><span>' + meta.kicker + '</span></div>' +
+    (hideMarketMeta ? '' : '<div class="topbar-meta"><span class="update-dot"></span><span>' + (isWeatherDriver ? '最后更新' : isCustom ? '数据方式' : isPositionRank ? '最新交易日' : '最新月份') + '</span><strong' + (isWeatherDriver ? ' data-weather-header-updated' : '') + '>' + latestHeader + '</strong></div>') + '</header>';
   const introMarkup = isWeatherHistory ? '' : '<section class="page-intro"><div><p class="eyebrow">' + dashboardEscapeHtml(pageKicker) + '</p><h1>' + dashboardEscapeHtml(pageTitle) + '</h1><p class="page-description">' + dashboardEscapeHtml(pageDescription) + '</p></div>' + introStamp + '</section>';
   return '<div class="app-shell">' +
     '<aside class="sidebar"><a class="brand" href="#futures_rubber"><span class="brand-mark">R</span><span><strong>RUBBER</strong><small>RUBBER DATA DASHBOARD</small></span></a>' +
@@ -219,6 +220,7 @@ function shellMarkup(route) {
 }
 
 function renderPage(route) {
+  if (route.primary === "nr_spread_pricing") return nrSpreadPricingPage();
   if (routeMeta[route.primary]?.synthetic) return '<section class="synthetic-trade-page-host" aria-label="' + dashboardEscapeHtml(routeMeta[route.primary].title) + '"><div class="data-loading">正在读取进出口数据…</div></section>';
   if (route.primary === "price_spread") return '<section class="price-spread-page-host" aria-label="价格与价差"><div class="data-loading">正在读取价格与价差指标…</div></section>';
   if (route.primary === "rubber_inventory") return '<section class="indicator-summary-page-host inventory-page-host" aria-label="库存"><div class="data-loading">正在读取橡胶库存指标…</div></section>';
@@ -238,6 +240,47 @@ function renderPage(route) {
   if (route.primary === "vietnam") return vietnamPage();
   if (route.primary === "custom_analysis") return customAnalysisPage();
   return overviewPage();
+}
+
+function nrSpreadPricingPage() {
+  return `<section class="nr-pricing-map" aria-label="NR月差定价思维导图">
+      <strong class="nr-pricing-node nr-pricing-root">NR月差</strong>
+      <ul class="nr-pricing-branches">
+        <li><strong class="nr-pricing-node">NR交割品平均兑现基差（假设等权重）</strong>
+          <ul class="nr-pricing-branches">
+            <li><strong class="nr-pricing-node">三类交割品兑现基差</strong>
+              <span class="nr-pricing-node-note">库内泰标、库内非洲、厂库泰标等权平均</span>
+              <ul class="nr-pricing-branches">
+                <li><strong class="nr-pricing-node">基差驱动指标</strong>
+                  <ul class="nr-pricing-drivers">
+                    <li>标胶库存</li><li>混合胶库存</li><li>深色胶库存</li>
+                    <li>泰混月差结构</li><li>泰标－泰混价差</li><li>标混库存比</li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><strong class="nr-pricing-node">NR仓单</strong>
+          <span class="nr-pricing-node-note">低仓单下，挤仓的边际供应为厂库信用仓单。只有当厂库仓单兑现基差远高于当前月差时，这种做法才有利可图。</span>
+        </li>
+      </ul>
+    </section>
+    <section class="indicator-summary-page-host nr-spread-pricing-page-host" aria-label="NR月差定价图表">
+      <div class="data-loading">正在读取 NR 月差定价图表…</div>
+    </section>
+    <details class="nr-pricing-scope thailand-scope-note">
+      <summary>计算与数据口径</summary>
+      <ul>
+        <li>库内泰标取（近港泰标＋5 美元/吨）× 汇率 − NR 主力，低于 −60 元/吨时取 −60。</li>
+        <li>库内非洲取库内非洲 10 号 × 汇率 − NR 主力 ＋ 400 元/吨交割贴水，低于 −60 元/吨时取 −60。</li>
+        <li>厂库泰标取近港泰标 × 汇率 − NR 主力 − 100 元/吨。平均基差按三项等权计算。</li>
+        <li>汇率取同日在岸 USD/CNY 16:30 即期收盘，期货取 NR 主力原始收盘价。缺项当日留空，历史按同一组假设回算。</li>
+        <li>对照图直接引用已登记的「近港泰混 × 汇率 − NR」和「近港泰标 × 汇率 − NR」。两条指标的期货端均使用 NR 主力原始收盘价。</li>
+        <li>对照图三个区块共用同一时间轴，从上到下为近港基差、库存与泰混月差、泰标－泰混价差与标混库存比。库存按实报周日期使用中间图左轴，泰混连一－泰混连二使用中间图右轴，标混库存比使用最下方右轴。</li>
+        <li>缺数区间以实线连接前后观测点，悬停仍显示当天的实报值或缺失状态。</li>
+      </ul>
+    </details>`;
 }
 
 function customAnalysisPage() {
@@ -317,7 +360,7 @@ function render() {
   const route = getRoute();
   app.innerHTML = shellMarkup(route);
   bindNavigation();
-  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary","price_spread","rubber_inventory","rubber_balance_forecast"].includes(route.primary)
+  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary","price_spread","rubber_inventory","rubber_balance_forecast","nr_spread_pricing"].includes(route.primary)
       ? routeMeta[route.primary].title + '｜RUBBER DASHBOARD'
       : route.primary === "futures_rubber"
       ? "月差/持仓｜RUBBER DASHBOARD"

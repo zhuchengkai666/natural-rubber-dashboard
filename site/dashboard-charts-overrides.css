@@ -48,3 +48,94 @@
   }
 }
 
+.nr-pricing-map {
+  --branch-line: #aab8c3;
+  margin-block-end: 24px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.nr-pricing-node {
+  display: inline-block;
+  padding: 4px 9px;
+  border: 1px solid var(--line-soft);
+  background: var(--canvas);
+  font-size: 13px;
+}
+
+.nr-pricing-node.nr-pricing-root {
+  background: #eaf1f6;
+  border-color: #cbdce8;
+  color: #254760;
+  font-size: 15px;
+}
+
+.nr-pricing-branches {
+  margin: 0;
+  padding-inline-start: 18px;
+  list-style: none;
+}
+
+.nr-pricing-branches > li {
+  position: relative;
+  padding: 6px 0 0 16px;
+}
+
+.nr-pricing-branches > li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 1px solid var(--branch-line);
+}
+
+.nr-pricing-branches > li:last-child::before { bottom: auto; height: 18px; }
+
+.nr-pricing-branches > li::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 16px;
+  border-top: 1px solid var(--branch-line);
+}
+
+.nr-pricing-node-note { margin-inline-start: 8px; color: var(--muted); font-size: 12px; }
+
+.nr-pricing-drivers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nr-pricing-drivers > li {
+  padding: 3px 7px;
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+
+.nr-pricing-scope { margin-block: 18px; }
+.nr-pricing-scope > summary { color: var(--ink); cursor: pointer; }
+
+.nr-pricing-timeline-grid { row-gap: 6px; }
+
+.nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"] {
+  grid-column: 1 / -1;
+  --nr-timeline-height: 242px;
+}
+
+.nr-pricing-timeline-grid > [data-summary-chart="nr-spread-pricing:standard-mixed-timeline"][data-chart-size="full"] {
+  --nr-timeline-height: 282px;
+}
+
+.nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"] .chart-stage {
+  min-height: calc(var(--nr-timeline-height) + 6px) !important;
+  height: calc(var(--nr-timeline-height) + 6px) !important;
+}
+
+.nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"] .seasonal-chart {
+  height: var(--nr-timeline-height) !important;
+}
