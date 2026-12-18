@@ -10,6 +10,7 @@
  */
 
 import { isInteriorZero, zeroLineAttributes, zeroTickStyle } from '../value-axis-zero.js?v=20261202a';
+import { isPriceAxisUnit, priceDataAxis, priceAxisTickLabel } from '../price-value-axis.js?v=20261216-global-price-axis';
 
 export const CHART_TEMPLATE = Object.freeze({
   width: 520,
@@ -90,15 +91,20 @@ function axisTicks(axis) {
   return Array.from({ length: count + 1 }, (_, index) => Number((axis.min + axis.step * index).toFixed(6)));
 }
 
-function dailyValueAxis(values, bounds) {
+function dailyValueAxis(values, bounds, mode) {
   const lower = Number.isFinite(bounds?.min) ? bounds.min : -Infinity;
   const upper = Number.isFinite(bounds?.max) ? bounds.max : Infinity;
   const fixed = [lower, upper].filter(Number.isFinite);
+  const exact = fixed.length < 2 && mode === 'data' ? priceDataAxis(values, bounds) : null;
+  if (exact) return exact;
   if (!fixed.length || lower >= upper) return makeAxis(values, 5, false);
   const auto = makeAxis([...values.filter(value => value >= lower && value <= upper), ...fixed], 5, false);
   const min = Number.isFinite(lower) ? lower : auto.min;
   const max = Number.isFinite(upper) ? upper : auto.max;
-  const {step} = auto;
+  return boundedDailyValueAxis(min, max, auto.step);
+}
+
+function boundedDailyValueAxis(min, max, step) {
   const ticks = [min];
   for (let index = Math.ceil(min / step); index * step < max; index += 1) {
     const tick = Number((index * step).toFixed(6));
@@ -117,7 +123,7 @@ function appendValueGrid(grid, valueAxis, margin, width, yValue) {
       class:'chart-grid-line', ...(zero ? zeroLineAttributes() : {})}));
     const label = svgElement('text', {x:margin.left-8,y:yPos+3,'text-anchor':'end',class:'chart-axis-label',
       ...(zero ? {style:zeroTickStyle} : {})});
-    label.textContent = formatAxis(tick, valueAxis.step);
+    label.textContent = valueAxis.exact ? priceAxisTickLabel(tick, valueAxis) : formatAxis(tick, valueAxis.step);
     grid.appendChild(label);
   });
 }
@@ -293,7 +299,8 @@ export function renderSeasonalChart({ svg, stage, tooltip, legend, series, compa
     return value !== null && base !== null && base ? (value / base - 1) * 100 : null;
   });
   const showYoy = !balanceForecast || yoyValues.some(Number.isFinite);
-  const valueAxis = makeAxis(visibleYears.flatMap((year) => valuesByYear.get(year) || []), 5, false);
+  const axisValues = visibleYears.flatMap((year) => valuesByYear.get(year) || []);
+  const valueAxis = (isPriceAxisUnit(tooltipUnit) ? priceDataAxis(axisValues) : null) || makeAxis(axisValues, 5, false);
   const yoyAxis = makeAxis(yoyValues, 4, true);
   const margin = CHART_TEMPLATE.margin;
   const { width, height } = CHART_TEMPLATE;
@@ -575,6 +582,7 @@ export function renderDailySeasonalChart({
   visibleGroupCount = CHART_TEMPLATE.visibleYears,
   valueFloor = -Infinity,
   valueAxisBounds,
+  valueAxisMode,
 }) {
   if (!svg) return;
   const values = Array.isArray(series) ? series : [];
@@ -646,7 +654,7 @@ export function renderDailySeasonalChart({
   const domainSpan = Math.max(domainMax - domainMin, 1e-9);
   // A chart-only cutoff: use reported dates and retain the raw value in hover.
   const axisValues = observedPoints.filter((point) => point.value >= valueFloor).map((point) => point.value);
-  const valueAxis = dailyValueAxis(axisValues, valueAxisBounds);
+  const valueAxis = dailyValueAxis(axisValues, valueAxisBounds, valueAxisMode ?? (isPriceAxisUnit(tooltipUnit) ? 'data' : undefined));
   const x = (coordinate) => margin.left + Math.max(0, Math.min(1, (coordinate - domainMin) / domainSpan)) * innerWidth;
   const yValue = (value) => margin.top + innerHeight - ((value - valueAxis.min) / Math.max(valueAxis.max - valueAxis.min, 1e-9)) * innerHeight;
 

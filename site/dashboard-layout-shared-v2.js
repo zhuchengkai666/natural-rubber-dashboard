@@ -1,5 +1,5 @@
-import { shouldShowChartSeries, shouldShowTableSeries } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261207balanceforecast";
-import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261214nrlinked";
+import { shouldShowChartSeries, shouldShowTableSeries } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261216-global-price-axis";
+import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261216-nr-compare-colors";
 import { wanTFromKt, wanTSeriesFromKt } from "./dashboard-mass-unit-v1.js";
 const layoutApp = document.querySelector("#app");
 let layoutData = null;
@@ -153,33 +153,43 @@ function tableRows(country) {
   return rows.join("");
 }
 
-function chartCards(selectedName, country) {
-  const chartLabels = [{ label: "橡胶总量", series: country?.series || [] }, ...(country?.productSeries || []).filter((product) => shouldShowChartSeries(product.series, layoutData?.latestMonth))];
-  return chartLabels.map((item, index) => {
+function countryChartSpecs(country) {
+  const products = country?.productSeries || [];
+  const specs = [{ label: "橡胶总量", series: country?.series || [] },
+    ...products.filter((product) => shouldShowChartSeries(product.series, layoutData?.latestMonth))];
+  if (country?.label === "泰国" && ["标胶", "混合胶"].every((label) => products.some((product) => product.label === label))) {
+    specs.push({ id: "standard-mixed-ratio", label: "标混比例", unit: "%" });
+  }
+  return specs;
+}
+
+function chartCards(selectedName, specs) {
+  return specs.map((item, index) => {
     const title = item.label === "橡胶总量" ? "中国进口自" + selectedName + "橡胶总量" : "中国进口自" + selectedName + item.label;
     const seriesId = item.id || item.label || (index === 0 ? "total" : `series-${index}`);
-    return '<article class="country-chart" data-chart-index="' + index + '" data-series-id="' + seriesId + '" data-chart-type="monthly-seasonal"><header class="country-chart-header"><h2>' + title + '</h2><div class="country-chart-meta"><span>单位 / 万吨</span><span>同比 / %</span></div></header><div class="country-chart-legend" aria-label="图例"></div><div class="chart-stage"><svg class="seasonal-chart" role="img" aria-label="' + title + '季节性图表"></svg><div class="chart-tooltip"></div></div></article>';
+    return '<article class="country-chart" data-chart-index="' + index + '" data-series-id="' + seriesId + '" data-chart-type="monthly-seasonal"><header class="country-chart-header"><h2>' + title + '</h2><div class="country-chart-meta"><span>单位 / ' + (item.unit || "万吨") + '</span><span>同比 / %</span></div></header><div class="country-chart-legend" aria-label="图例"></div><div class="chart-stage"><svg class="seasonal-chart" role="img" aria-label="' + title + '季节性图表"></svg><div class="chart-tooltip"></div></div></article>';
   }).join("");
 }
 
 function renderChartCard(card, spec) {
+  const unit = spec.unit || "万吨";
   renderEditableMonthlyChart({
     card,
     chartId: card.dataset.seriesId,
     sourceLabel: spec.label || card.dataset.seriesId,
     title: card.querySelector("h2")?.textContent,
-    unit: "万吨",
+    unit,
     svg: card.querySelector(".seasonal-chart"),
     stage: card.querySelector(".chart-stage"),
     tooltip: card.querySelector(".chart-tooltip"),
     legend: card.querySelector(".country-chart-legend"),
-    series: wanTSeriesFromKt(spec.series),
-    tooltipUnit: "万吨",
+    series: wanTSeriesFromKt(spec.series || []),
+    tooltipUnit: unit,
+    systemOnly: spec.id === "standard-mixed-ratio",
   });
 }
 
-function renderCountryCharts(country) {
-  const specs = [{ label: "橡胶总量", series: country?.series || [] }, ...(country?.productSeries || []).filter((product) => shouldShowChartSeries(product.series, layoutData?.latestMonth))];
+function renderCountryCharts(specs) {
   const cards = [...layoutApp.querySelectorAll(".country-chart")];
   if (chartResizeObserver) chartResizeObserver.disconnect();
   cards.forEach((card, index) => renderChartCard(card, specs[index] || { series: [] }));
@@ -198,14 +208,15 @@ function countryLayout() {
   const page = layoutApp.querySelector(".framework-page");
   if (!page || page.dataset.layoutReady === "1") return;
   page.dataset.layoutReady = "1";
+  const specs = countryChartSpecs(country);
   page.innerHTML = '<section class="country-layout" aria-label="分国别数据布局">' +
     '<section class="country-summary dashboard-table-panel" data-compact-table aria-label="进口概览表">' +
       '<header class="dashboard-table-heading"><div class="dashboard-table-title-group"><h2 class="dashboard-table-title">中国进口自' + selectedName + '分品种</h2></div><span class="dashboard-table-unit">单位 / 万吨</span></header>' +
       '<div class="country-table-wrap dashboard-table-scroll"><table class="country-table dashboard-data-table"><thead><tr><th>胶种</th><th>当月</th><th>同比</th><th>年累计</th><th>累计同比</th><th>占比</th></tr></thead><tbody>' + tableRows(country) + '</tbody></table></div>' +
     '</section>' +
-    '<section class="country-charts" aria-label="季节性图表区域">' + chartCards(selectedName, country) + '</section>' +
+    '<section class="country-charts" aria-label="季节性图表区域">' + chartCards(selectedName, specs) + '</section>' +
   '</section>';
-  renderCountryCharts(country);
+  renderCountryCharts(specs);
 }
 
 function enhancePage() {

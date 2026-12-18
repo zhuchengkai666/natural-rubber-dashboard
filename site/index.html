@@ -7,14 +7,14 @@
     <link rel="stylesheet" href="./dashboard.css?v=20260727d" />
     <link rel="stylesheet" href="./dashboard-fixed-layout.css?v=20260727f" />
     <link rel="stylesheet" href="./dashboard-charts.css?v=20260727d" />
-    <link rel="stylesheet" href="./dashboard-charts-overrides.css?v=20261214nrlinked" />
+    <link rel="stylesheet" href="./dashboard-charts-overrides.css?v=20261217-nr-side-table-2" />
     <link rel="stylesheet" href="./dashboard-other-country-trade.css?v=20260807a" />
     <link rel="stylesheet" href="./dashboard-tables-compact-v1.css?v=20260928c" />
     <link rel="stylesheet" href="./dashboard-custom-v1.css?v=20261019a" />
     <link rel="stylesheet" href="./dashboard-weather-tracking-v1.css?v=20261021e" />
     <link rel="stylesheet" href="./dashboard-merit-v1.css?v=20261026c" />
   <link rel="icon" href="data:,">
-<script>var CFG={"assets":{"data/dashboard-data.json":{"bytes":1447633,"path":"data/dashboard-data.ed4015620dd8bce5aeb0e20f.json","sha256":"ed4015620dd8bce5aeb0e20f5020463bfcf8ea4edfc0161ff7d8bbc068a3c179"},"data/futures-rubber-data.json":{"bytes":9199508,"path":"data/futures-rubber-data.b4bf1588b8604ffbd7e37cb2.json","sha256":"b4bf1588b8604ffbd7e37cb2c3dc2fe63cc980eae29257d763b01deef0d683cd"},"data/futures-rubber-position-rank-data.json":{"bytes":3393972,"path":"data/futures-rubber-position-rank-data.3bf3ec2526859900126ddede.json","sha256":"3bf3ec2526859900126ddedece8e0bbc9f6c44daab36d8db002a59072c727cfd"},"data/producer-country-trade-data-v3.json":{"bytes":5077726,"path":"data/producer-country-trade-data-v3.a241fd21e1fa3e6eecd94612.json","sha256":"a241fd21e1fa3e6eecd946124af02a01c7160e85e5f721c5d1335a1547e66bbf"},"data/thailand-trade-data-v2.json":{"bytes":1376676,"path":"data/thailand-trade-data-v2.f2d85d752e7bdd676e6a6223.json","sha256":"f2d85d752e7bdd676e6a6223b8166310980ca65546d2ac04333be758f13bb1b6"},"data/tire-export-data.json":{"bytes":633447,"path":"data/tire-export-data.ecc3b7a144f0c4f449ca1b59.json","sha256":"ecc3b7a144f0c4f449ca1b59f208f40ffbc1e75dbb142cedf0c9e48cba713b4e"},"data/vietnam-trade-data-v2.json":{"bytes":1667574,"path":"data/vietnam-trade-data-v2.34d3ef5797e73e18d90cf1f7.json","sha256":"34d3ef5797e73e18d90cf1f73b85c885f7e739c44af65c301b5484c065fc1a99"}},"contentVersion":"da0bd755160f09fdcb6e611b","map":{"bytes":195333,"path":"api/map.da0bd755160f09fdcb6e611b.json","sha256":"007740e71933bdebee3231be68af219a82b2e2351bb94cda6a08d8dd267c49eb"},"snapshotVersion":"b21300e99c5b4f7de040","sourceVersion":"4d4fb296230fa99ec305068fa2ee3f0a398801b3a8e6e80ca145caf29540cf44"};
+<script>var CFG={"assets":{"data/dashboard-data.json":{"bytes":1447633,"path":"data/dashboard-data.9280b44f21369a799e3f9cb8.json","sha256":"9280b44f21369a799e3f9cb8d60e25635117bf94e7cc6edd011d2d73f21940cd"},"data/futures-rubber-data.json":{"bytes":14451142,"path":"data/futures-rubber-data.5b8b1b582a2df5e6fdf6b487.json","sha256":"5b8b1b582a2df5e6fdf6b487168bbd9e80f9789e04103a432f4c79a1a8aff9a0"},"data/futures-rubber-position-rank-data.json":{"bytes":6008910,"path":"data/futures-rubber-position-rank-data.324d638e4c5cbe3b8e526539.json","sha256":"324d638e4c5cbe3b8e526539b4d5c9c23d2f431b1492628bf60da3578eb7812d"},"data/producer-country-trade-data-v3.json":{"bytes":5085067,"path":"data/producer-country-trade-data-v3.3914e717638384094aefa075.json","sha256":"3914e717638384094aefa075676ea891d9b6070c696b3f61cf9ccc304b164560"},"data/thailand-trade-data-v2.json":{"bytes":1376906,"path":"data/thailand-trade-data-v2.31533f862b54e62f26bb6835.json","sha256":"31533f862b54e62f26bb68354b4b074a44e3521fa2b8bcf7fc5ea6f891a380f2"},"data/tire-export-data.json":{"bytes":633447,"path":"data/tire-export-data.6f40e11bab6bc57ebe307ad2.json","sha256":"6f40e11bab6bc57ebe307ad242d799fb43ef264044627ef9a26af3873ad87fe6"},"data/vietnam-trade-data-v2.json":{"bytes":1667574,"path":"data/vietnam-trade-data-v2.94bf616ce5db37220049326d.json","sha256":"94bf616ce5db37220049326de4a2332d4152be9ac52c9db00a6bdbb3b27e1df9"}},"contentVersion":"4151831ac242829642d2682f","map":{"bytes":203561,"path":"api/map.4151831ac242829642d2682f.json","sha256":"c77909c2d4e622fe1c82af25949a4676c5c74be5c543731fc34cdad24e5e00a5"},"snapshotVersion":"0cf1e0b23267556a8ee7","sourceVersion":"d0d0b94474771d7ea259f7b8510ed0de14f7c902ab65dd472e621f4c35430e16"};
 /* Versioned, verified static transport. No service worker, business writes or counter access. */
 (function () {
   'use strict';
@@ -423,17 +423,17 @@
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="./dashboard.js?v=20261214nrstockspread"></script>
+    <script type="module" src="./dashboard.js?v=20261217-nr-side-table"></script>
     <script type="module" src="./dashboard-merit-v1.js?v=20261026b"></script>
     <script type="module" src="./dashboard-weather-tracking-v1.js?v=20261208a"></script>
-    <script type="module" src="./dashboard-futures-rubber-v1.js?v=20261214nrlinked"></script>
-    <script type="module" src="./dashboard-layout-shared-v2.js?v=20261214nrlinked"></script>
-    <script type="module" src="./dashboard-product-layout-shared-v2.js?v=20261214nrlinked"></script>
+    <script type="module" src="./dashboard-futures-rubber-v1.js?v=20261218-position-first"></script>
+    <script type="module" src="./dashboard-layout-shared-v2.js?v=20261216-thai-import-ratio"></script>
+    <script type="module" src="./dashboard-product-layout-shared-v2.js?v=20261216-nr-compare-colors"></script>
     <script type="module" src="./dashboard-ui-v1.js?v=20261208-cj"></script>
-    <script type="module" src="./dashboard-overview-shared-v3.js?v=20261214nrlinked"></script>
-    <script type="module" src="./dashboard-thailand-v1.js?v=20261214nrlinked"></script>
-    <script type="module" src="./dashboard-vietnam-v1.js?v=20261214nrlinked"></script>
-    <script type="module" src="./dashboard-tire-layout-v1.js?v=20261214nrlinked"></script>
-    <script type="module" src="./dashboard-custom-v1.js?v=20261214nrlinked"></script>
+    <script type="module" src="./dashboard-overview-shared-v3.js?v=20261216-nr-compare-colors"></script>
+    <script type="module" src="./dashboard-thailand-v1.js?v=20261216-nr-compare-colors"></script>
+    <script type="module" src="./dashboard-vietnam-v1.js?v=20261216-nr-compare-colors"></script>
+    <script type="module" src="./dashboard-tire-layout-v1.js?v=20261216-nr-compare-colors"></script>
+    <script type="module" src="./dashboard-custom-v1.js?v=20261216-nr-compare-colors"></script>
   </body>
 </html>

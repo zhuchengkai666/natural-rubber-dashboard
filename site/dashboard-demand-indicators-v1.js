@@ -1,15 +1,27 @@
-import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261214nrlinked';
-import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261214nrlinked';
+import { systemChartDefinitions } from './dashboard-chart-data-v1.js?v=20261216-nr-compare-colors';
+import { renderEditableDailyChart, renderEditableMonthlyChart } from './dashboard-editable-chart-runtime-v2.js?v=20261216-nr-compare-colors';
 import { renderSyntheticWeeklyTable } from './synthetic-weekly-table.js?v=20261205weekly';
 import { renderInventoryWeeklyTable } from './inventory-weekly-table.js?v=20261204inventorytable';
-import { DAILY_TREND_TEMPLATE } from './monthly-trend-template.js?v=20261214nrlinked';
+import { nrPricingCalculatorMarkup, nrPricingScenarioMarkup, mountNrPricingCalculator } from './dashboard-nr-pricing-calculator-v1.js?v=20261216-nr-scenario';
+import { nrPricingSnapshotMarkup, mountNrPricingSnapshot } from './dashboard-nr-pricing-snapshot-v1.js?v=20261217-nr-side-table';
+import { DAILY_TREND_TEMPLATE } from './monthly-trend-template.js?v=20261216-nr-compare-colors';
 
+const standardMixedTimelineIds = ['nr-spread-pricing:standard-mixed-timeline', 'standard-mixed-switch:timeline'];
 const fixedValueAxisBounds = new Map([
   ['nr-spread-pricing:basis-stock-timeline', {min:-900, max:900}],
+  ...standardMixedTimelineIds.map(id=>[id, {min:-80, max:80}]),
 ]);
+const trendColorSlots = new Map(standardMixedTimelineIds.map(id=>[id, {A:1, D:2, E:0}]));
 const summaries = {
   nr_spread_pricing: {
     label:'NR月差定价', host:'.nr-spread-pricing-page-host',
+  },
+  standard_mixed_switch: {
+    label:'标混切换', host:'.standard-mixed-switch-page-host',
+    sections:[{id:'standard-mixed-timeline',title:'',count:1},
+      {id:'standard-mixed-balance',title:'标混平衡表预测',count:8},
+      {id:'standard-mixed-customs',title:'海关数据跟踪',count:2}],
+    scope:'页首左轴为同日泰混近港减泰标近港（美元/吨），右轴为周度实报的标胶库存除以混合胶库存（倍），外右轴为中国自泰国进口标胶月度实报（万吨），按月末日期绘制。标混平衡表预测沿用《天胶平衡表》的月度序列和预测标记，虚线为预测，库存比使用月度期末库存。海关数据跟踪分别使用中国海关自泰国进口及泰国海关对中国出口的月度实报，每条比例为同月标胶重量除以混合胶重量，以百分比显示，缺项或分母为零时留空。',
   },
   rubber_balance_forecast: {
     label:'平衡表预测', host:'.balance-forecast-page-host',
@@ -57,6 +69,7 @@ function renderCard(card, {chartId,title,chart,metrics,sectionId,presentation}, 
   const size = presentation?.size || 'third';
   render({card,chartId,title,unit:chart.unit,sectionId,metrics,size,template:size==='third'?'small':'large',systemOnly:true,
     valueFloor:presentation?.valueFloor, valueAxisBounds:fixedValueAxisBounds.get(chartId),
+    lineColorSlots:trendColorSlots.get(chartId),
     ...timelineOptions,
     svg:card.querySelector('svg'),stage:card.querySelector('.chart-stage'),
     legend:card.querySelector('.country-chart-legend'),tooltip:card.querySelector('.chart-tooltip')});
@@ -97,12 +110,13 @@ function mountWeeklyTable(host, cards, renderTable) {
   updateAtMidnight();
 }
 
-let frame = 0, resizeObserver, weeklyObserver, weeklyDateTimer, timelineObserver;
+let frame = 0, resizeObserver, weeklyObserver, weeklyDateTimer, timelineObserver, stopNrCalculator, stopNrSnapshot;
 
-function mountSharedTimeline(cards, render) {
+function mountSharedTimeline(cards, render, definitions) {
   const cursors = new Map();
   const timeline = {
     endDate:'',
+    hasOuterAxis:cards.some(card=>Object.values(definitions.get(card.dataset.summaryChart)?.chart?.lineOptions||{}).some(line=>line.axis==='right2')),
     registerCursor:(svg, update)=>cursors.set(svg, update),
     moveCursor:date=>cursors.forEach(update=>update(date)),
   };
@@ -127,8 +141,9 @@ async function mount() {
   if (!host || host.dataset.state) return;
   host.dataset.state = 'loading';
   try {
-    const definitions = await systemChartDefinitions(route);
+    const allDefinitions = await systemChartDefinitions(route);
     if (!host.isConnected || activeRoute() !== route) return;
+    const definitions = new Map([...allDefinitions].filter(([,definition])=>!definition.calculatorOnly));
     const dynamic = new Map();
     if (!page.sections) for (const {sectionId,sectionTitle} of definitions.values()) {
       if (!dynamic.has(sectionId)) dynamic.set(sectionId,{id:sectionId,title:sectionTitle,count:0});
@@ -143,7 +158,7 @@ async function mount() {
       if (charts.length !== count) throw Error(title + '图表定义不完整，应为 ' + count + ' 张');
       const linked = route==='nr_spread_pricing' && id==='nr-basis-drivers';
       return `<section class="thailand-chart-section" data-section-id="${escape(id)}">
-        <header class="thailand-section-heading"><h2>${escape(title)}</h2></header>
+        ${title ? `<header class="thailand-section-heading"><h2>${escape(title)}</h2></header>` : ''}
         <div class="thailand-chart-grid${linked?' nr-pricing-timeline-grid':''}" data-section-source="${escape(id)}">${charts.map(chart=>cardMarkup(chart,route)).join('')}</div>
       </section>`;
     });
@@ -151,7 +166,10 @@ async function mount() {
     const showWeekly = route === 'synthetic_indicator_summary';
     const weeklyScope = showWeekly ? '按北京时间，本期取本周最新日度实报日期，上期取该日期的 7 天前；若本周无日度实报，以今天作对比基准。价格、基差和毛利仅取表头对应日实报值，缺报留空；开工率和库存取各自所在自然周（周一至周日）的实报周值，不跨周补值。两期均有值才算变化，开工率差值为百分点；仅基期值大于零时显示周环比。' : '';
     const inventoryWeeklyScope = route === 'rubber_inventory' ? '周度库存表按最近三个总库存报告日对齐同日周值，变化为相邻报告期差值，缺值不补。表内 NR 期货库存为平衡表周值，与钢联日度 NR 仓单序列不同。' : '';
-    host.innerHTML = (page.weeklyTable?'<div data-summary-weekly></div>':'') + groups.join('') +
+    const isNrPricing = route === 'nr_spread_pricing';
+    host.innerHTML = (isNrPricing ? nrPricingCalculatorMarkup() + `<div class="nr-pricing-tables">
+      ${nrPricingScenarioMarkup()}<div data-nr-pricing-snapshot>${nrPricingSnapshotMarkup()}</div></div>` : '') +
+      (page.weeklyTable?'<div data-summary-weekly></div>':'') + groups.join('') +
       (page.scope ? `<p class="thailand-scope-note"><strong>数据口径：</strong>${escape(weeklyScope + inventoryWeeklyScope + page.scope)}</p>` : '');
     const cards = [...host.querySelectorAll('[data-summary-chart]')];
     if (page.weeklyTable) mountWeeklyTable(host,cards,resultFor=>page.weeklyTable(definitions,resultFor));
@@ -159,8 +177,14 @@ async function mount() {
     const render = card => renderCard(card,definitions.get(card.dataset.summaryChart), linkedCards.includes(card) ? {
       sharedTimeline, showTimelineAxis:card===linkedCards.at(-1),
     } : undefined);
-    const sharedTimeline = linkedCards.length ? mountSharedTimeline(linkedCards, render) : null;
+    const sharedTimeline = linkedCards.length ? mountSharedTimeline(linkedCards, render, definitions) : null;
     cards.forEach(render);
+    if (isNrPricing) {
+      stopNrCalculator?.();
+      stopNrCalculator = mountNrPricingCalculator(host,allDefinitions);
+      stopNrSnapshot?.();
+      stopNrSnapshot = mountNrPricingSnapshot(host);
+    }
     resizeObserver?.disconnect();
     if ('ResizeObserver' in window) {
       resizeObserver = new ResizeObserver(entries => entries.forEach(({target}) => {if (target.isConnected) render(target);}));
@@ -182,6 +206,8 @@ if (app) new MutationObserver(schedule).observe(app,{childList:true,subtree:true
 window.addEventListener('hashchange',() => {
   resizeObserver?.disconnect();
   timelineObserver?.disconnect();
+  stopNrCalculator?.();
+  stopNrSnapshot?.();
   stopWeeklyTable();
   schedule();
 });

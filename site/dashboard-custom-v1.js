@@ -1,11 +1,11 @@
 const directEdit = null, editorPage = null;
-import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalChart } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261207balanceforecast";
+import { installChartTemplateStyles, renderDailySeasonalChart, renderSeasonalChart } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261216-global-price-axis";
 
 installChartTemplateStyles();
 
-import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261214nrlinked";
+import { requestChartSeries, chartTemplateOptions, chartTooltipModel } from "./dashboard-chart-data-v1.js?v=20261216-nr-compare-colors";
 
-import { renderMonthlyTrend, isTrendTemplate } from "./monthly-trend-template.js?v=20261214nrlinked";
+import { renderMonthlyTrend, isTrendTemplate } from "./monthly-trend-template.js?v=20261216-nr-compare-colors";
 
 import { orderedGroups } from "./dashboard-section-order-v1.js?v=20260916a";
 

@@ -1,24 +1,17 @@
-import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261214nrlinked";
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261214nrlinked";
+import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261216-nr-compare-colors";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261216-nr-compare-colors";
+import { mountNaturalRubberWeekly } from "./price-weekly-table.js?v=20261217-natural-weekly-labels";
 
 const app = document.querySelector("#app");
 const route = "price_spread";
 const prefix = "price-spread:";
 const galleryPrefix = "price-gallery:";
-// Display-only limits shared by the selectable large chart and its gallery card.
-const fixedValueAxisBounds = new Map([
-  [prefix+"hainan-ru01-delivery-profit",{min:-4000}],
-  [prefix+"yunnan-bulk-processing-profit",{max:2000}],
-  [prefix+"thai-standard-near-port-delivery-profit",{min:-1000,max:500}],
-  [prefix+"africa-shipment-delivery-profit",{min:-800,max:800}],
-  [prefix+"thai-standard-near-port-nr-near",{min:-1000,max:1000}],
-]);
 const kindTitles = {price:"价格",spread:"价差"};
 const groupKeys = {"盘面主力":"main","天胶相关":"natural","合成胶相关":"synthetic",
   "加工利润":"processing-profit","盘面-盘面价差":"futures","实物-盘面价差":"basis"};
 const selected = {price:"",spread:""};
 let lastGroup = "price";
-let resizeObserver;
+let resizeObserver, stopWeekly;
 
 const galleryStyles = document.createElement("style");
 galleryStyles.textContent = `.price-gallery { display:grid; gap:32px; margin-top:36px; min-width:0; }
@@ -76,7 +69,7 @@ function galleryMarkup(groups, expandPrices) {
 function renderCard(card, definition, {sectionId, chartId = definition.chartId, compact = false}) {
   renderEditableDailyChart({card,chartId,systemChartId:definition.chartId,title:definition.title,
     unit:definition.chart.unit,metrics:definition.metrics,sectionId,systemOnly:true,
-    valueAxisBounds:fixedValueAxisBounds.get(definition.chartId),
+    valueAxisMode:'data',
     size:compact?"third":"four-fifths",template:compact?"small":"large",
     svg:card.querySelector("svg"),stage:card.querySelector(".chart-stage"),legend:card.querySelector(".country-chart-legend"),
     tooltip:card.querySelector(".chart-tooltip")});
@@ -102,7 +95,7 @@ async function mount() {
     // Export all charts, even when the price gallery is collapsed in the viewing tab.
     const query = new URLSearchParams(location.search);
     host.dataset.expectedGalleryCharts = groups.reduce((total,group)=>total+group.definitions.length,0);
-    host.innerHTML = `<article class="country-chart futures-large-chart-card price-spread-card" data-chart-size="four-fifths">
+    host.innerHTML = `<div data-natural-rubber-weekly></div><article class="country-chart futures-large-chart-card price-spread-card" data-chart-size="four-fifths">
       <header class="futures-chart-header">
         <div class="futures-chart-title">
           <h2 class="futures-card-title"></h2>
@@ -173,6 +166,8 @@ async function mount() {
       renderCard(small,definitions.get(source),{sectionId:small.closest("[data-section-id]").dataset.sectionId,
         chartId:galleryPrefix+source.slice(prefix.length),compact:true});
     }
+    stopWeekly?.();
+    stopWeekly = mountNaturalRubberWeekly(host,definitions);
     resizeObserver?.disconnect();
     if ("ResizeObserver" in window) {
       resizeObserver = new ResizeObserver(render);
@@ -190,5 +185,5 @@ async function mount() {
 }
 
 if (app) new MutationObserver(mount).observe(app,{childList:true,subtree:true});
-window.addEventListener("hashchange",()=>{resizeObserver?.disconnect();void mount();});
+window.addEventListener("hashchange",()=>{resizeObserver?.disconnect();stopWeekly?.();void mount();});
 void mount();

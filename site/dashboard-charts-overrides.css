@@ -30,10 +30,35 @@
   margin-block-start: 32px;
 }
 
+.standard-mixed-switch-page-host [data-summary-chart][data-chart-size="full"] {
+  grid-column: 1 / -1;
+}
+
+.standard-mixed-switch-page-host [data-summary-chart][data-chart-size="full"] :is(.chart-stage, .seasonal-chart) {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
 .synthetic-weekly-table,
 .inventory-weekly-table {
   margin-block-end: 24px;
 }
+
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] { margin-block-end: 24px; }
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] :is(.dashboard-table-scroll,.dashboard-data-table) { width: 100%; }
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table { min-width: 565px; }
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table tbody th {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  text-align: left;
+}
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table th[scope="rowgroup"] {
+  border-inline-end: 1px solid var(--line-soft);
+  font-weight: 600;
+}
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table th:nth-child(2)[scope="col"] { text-align: left; }
+.dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table tbody tr:last-child :is(th,td) { border-bottom: 1px solid var(--line-soft); }
 
 .synthetic-weekly-columns {
   display: flex;
@@ -120,6 +145,89 @@
 .nr-pricing-scope { margin-block: 18px; }
 .nr-pricing-scope > summary { color: var(--ink); cursor: pointer; }
 
+.nr-pricing-calculator {
+  margin-block-end: 26px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.nr-pricing-calculator .thailand-section-heading { margin-block-end: 10px; }
+.nr-calculator-body {
+  display: grid;
+  grid-template-columns: minmax(345px, 540px) minmax(185px, 1fr);
+  align-items: stretch;
+  gap: 10px 20px;
+}
+.nr-calculator-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.nr-calculator-table th,
+.nr-calculator-table td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line-soft); }
+.nr-calculator-table thead { color: var(--muted); }
+.nr-calculator-table tbody th { font-weight: 600; }
+.nr-calculator-table input {
+  width: 100%; max-width: 115px; min-height: 28px;
+  box-sizing: border-box; padding: 4px 6px;
+  font: 12px var(--font-mono); color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 2px;
+}
+.nr-calculator-result small { margin-inline-start: 6px; color: var(--muted); font-size: 11px; }
+.nr-calculator-stepper { display: flex; width: 100%; max-width: 100px; }
+.nr-calculator-stepper input { min-width: 0; appearance: textfield; }
+.nr-calculator-stepper input::-webkit-inner-spin-button { appearance: none; }
+.nr-calculator-stepper > span { display: grid; margin-inline-start: 3px; }
+.nr-calculator-stepper button {
+  min-width: 21px; min-height: 14px; padding: 0 2px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font-size: 9px; line-height: 1; cursor: pointer;
+}
+.nr-calculator-stepper button:hover:not(:disabled) { background: var(--canvas); }
+.nr-calculator-stepper button:disabled { color: var(--muted); cursor: default; opacity: .6; }
+.nr-calculator-table [data-nr-factory],
+.nr-calculator-table [data-nr-realized],
+.nr-calculator-controls b { font-family: var(--font-mono); }
+.nr-calculator-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block-start: 8px; font-size: 12px; color: var(--muted); }
+.nr-calculator-controls button {
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 2px; padding: 4px 8px; font: inherit; cursor: pointer;
+}
+.nr-calculator-result { align-content: center; padding: 12px 14px; border-left: 3px solid var(--line); background: var(--canvas); font-size: 13px; }
+.nr-pricing-calculator[data-nr-ready="true"] .nr-calculator-result { border-color: #416e9b; }
+.nr-calculator-value { margin-block: 4px; font-family: var(--font-mono); }
+.nr-calculator-value output { color: var(--ink); font-size: 26px; font-weight: 700; }
+.nr-calculator-message { color: var(--muted); font-size: 12px; }
+.nr-calculator-result p,
+.nr-calculator-reference { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+@media (max-width: 950px) {
+  .nr-calculator-body { grid-template-columns: minmax(0, 1fr); }
+  .nr-calculator-table { table-layout: fixed; }
+}
+
+.nr-pricing-tables { display:flex; flex-wrap:wrap; align-items:flex-start; gap:16px; margin-block-end:26px; }
+.nr-pricing-tables > [data-nr-pricing-snapshot] { max-width: 100%; }
+@media (max-width: 950px) { .nr-pricing-tables { flex-direction:column; } }
+.dashboard-table-panel.nr-pricing-snapshot[data-compact-table] .dashboard-data-table { min-width: 200px; }
+.dashboard-table-panel.nr-pricing-snapshot[data-compact-table] .dashboard-data-table th {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 400;
+}
+.dashboard-table-panel.nr-pricing-scenario[data-compact-table] :is(.dashboard-table-scroll, .dashboard-data-table) { width: 100%; }
+.dashboard-table-panel.nr-pricing-scenario[data-compact-table] .dashboard-data-table { min-width: 480px; }
+.dashboard-table-panel.nr-pricing-scenario[data-compact-table] .dashboard-data-table thead th[scope="colgroup"] { text-align: center; }
+.dashboard-table-panel.nr-pricing-scenario[data-compact-table] .dashboard-data-table thead tr:nth-child(2) th {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.dashboard-table-panel.nr-pricing-scenario[data-compact-table] .dashboard-data-table th {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 400;
+}
+.dashboard-table-panel.nr-pricing-scenario[data-compact-table] .dashboard-data-table .nr-pricing-example {
+  background: #eaf1f6;
+  font-weight: 650;
+}
+
 .nr-pricing-timeline-grid { row-gap: 6px; }
 
 .nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"] {
@@ -127,7 +235,7 @@
   --nr-timeline-height: 242px;
 }
 
-.nr-pricing-timeline-grid > [data-summary-chart="nr-spread-pricing:standard-mixed-timeline"][data-chart-size="full"] {
+.nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"]:nth-last-child(1 of [data-summary-chart]) {
   --nr-timeline-height: 282px;
 }
 

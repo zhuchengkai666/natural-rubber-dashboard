@@ -1,4 +1,4 @@
-import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261214nrlinked";
+import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261216-nr-compare-colors";
 
 const futuresApp = document.querySelector("#app");
 let futuresData = null;
@@ -339,18 +339,6 @@ function chartMarkup(title, unit, className, large = false, seriesId = title) {
 
 function futuresPageMarkup() {
   return '<section class="futures-page">' +
-    '<section class="futures-section futures-spread-section" aria-labelledby="futures-spread-heading">' +
-      '<div class="futures-section-heading"><h2 id="futures-spread-heading">月差</h2><span>DAILY CALENDAR SPREAD SEASONALITY</span></div>' +
-      '<article class="country-chart futures-large-chart-card futures-spread-main-card" data-series-id="futures:spread:main" data-chart-type="daily-seasonal" data-chart-size="four-fifths">' +
-        '<header class="futures-chart-header">' +
-          '<div class="futures-chart-title"><h2 class="futures-card-title">月差季节性</h2><div class="country-chart-meta"><span>单位 / 元/吨</span><span>日度收盘价差</span></div></div>' +
-          '<div class="futures-controls"><div class="futures-control"><label for="futures-spread-select">选择月差</label><select id="futures-spread-select"></select></div></div>' +
-        '</header>' +
-        '<div class="country-chart-legend futures-chart-legend" aria-label="图例"></div>' +
-        '<div class="chart-stage futures-chart-stage"><svg class="seasonal-chart" role="img" aria-label="月差日度季节性图表"></svg><div class="chart-tooltip"></div></div>' +
-      '</article>' +
-      '<div class="futures-small-groups"></div>' +
-    '</section>' +
     '<section class="futures-section futures-position-section" aria-labelledby="futures-position-heading">' +
       '<div class="futures-section-heading"><h2 id="futures-position-heading">持仓</h2><span>DAILY OPEN INTEREST SEASONALITY</span></div>' +
       '<article class="country-chart futures-large-chart-card futures-position-main-card" data-series-id="futures:position:main" data-chart-type="daily-seasonal" data-chart-size="four-fifths">' +
@@ -364,6 +352,18 @@ function futuresPageMarkup() {
         '<div class="country-chart-legend futures-chart-legend" aria-label="图例"></div>' +
         '<div class="chart-stage futures-chart-stage"><svg class="seasonal-chart" role="img" aria-label="持仓日度季节性图表"></svg><div class="chart-tooltip"></div></div>' +
       '</article>' +
+    '</section>' +
+    '<section class="futures-section futures-spread-section" aria-labelledby="futures-spread-heading">' +
+      '<div class="futures-section-heading"><h2 id="futures-spread-heading">月差</h2><span>DAILY CALENDAR SPREAD SEASONALITY</span></div>' +
+      '<article class="country-chart futures-large-chart-card futures-spread-main-card" data-series-id="futures:spread:main" data-chart-type="daily-seasonal" data-chart-size="four-fifths">' +
+        '<header class="futures-chart-header">' +
+          '<div class="futures-chart-title"><h2 class="futures-card-title">月差季节性</h2><div class="country-chart-meta"><span>单位 / 元/吨</span><span>日度收盘价差</span></div></div>' +
+          '<div class="futures-controls"><div class="futures-control"><label for="futures-spread-select">选择月差</label><select id="futures-spread-select"></select></div></div>' +
+        '</header>' +
+        '<div class="country-chart-legend futures-chart-legend" aria-label="图例"></div>' +
+        '<div class="chart-stage futures-chart-stage"><svg class="seasonal-chart" role="img" aria-label="月差日度季节性图表"></svg><div class="chart-tooltip"></div></div>' +
+      '</article>' +
+      '<div class="futures-small-groups"></div>' +
     '</section>' +
   '</section>';
 }

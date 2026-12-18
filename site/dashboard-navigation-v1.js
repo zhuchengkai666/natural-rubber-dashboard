@@ -5,6 +5,7 @@ const syntheticTradePages = [
 const builtin = [
   ['topic_research','专题研究','',''],
   ['nr_spread_pricing','NR月差定价','topic_research','nr_spread_pricing'],
+  ['standard_mixed_switch','标混切换','topic_research','standard_mixed_switch'],
   ['international_demand_observation','国际需求观察','topic_research','international_demand_observation'],
   ['latex_diversion_observation','胶水分流观察','topic_research','latex_diversion_observation'],
   ['price_spread','价格/价差','','price_spread'],
@@ -56,6 +57,10 @@ function nodes() {
     }
   }
   for (const n of builtin) if (!result.some(x=>x.id===n.id)) {
+    if (n.id === 'standard_mixed_switch') {
+      const firstResearchChild = result.findIndex(x=>x.parentId===n.parentId);
+      if (firstResearchChild >= 0) { result.splice(firstResearchChild+1,0,{...n}); continue; }
+    }
     if (n.id === 'price_spread') { result.unshift({...n}); continue; }
     if (n.id === 'rubber_inventory') {
       const afterPrice = result.findIndex(x=>x.id==='price_spread');
