@@ -1,6 +1,7 @@
 import { systemChartDefinitions } from "./dashboard-chart-data-v1.js?v=20261216-nr-compare-colors";
 import { renderEditableDailyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261216-nr-compare-colors";
 import { mountNaturalRubberWeekly } from "./price-weekly-table.js?v=20261217-natural-weekly-labels";
+import { rawMaterialTable, mountRawMaterialTable } from "./raw-material-table.js?v=20261218-raw-material-integers";
 
 const app = document.querySelector("#app");
 const route = "price_spread";
@@ -11,7 +12,7 @@ const groupKeys = {"盘面主力":"main","天胶相关":"natural","合成胶相�
   "加工利润":"processing-profit","盘面-盘面价差":"futures","实物-盘面价差":"basis"};
 const selected = {price:"",spread:""};
 let lastGroup = "price";
-let resizeObserver, stopWeekly;
+let resizeObserver, stopWeekly, stopRawMaterial;
 
 const galleryStyles = document.createElement("style");
 galleryStyles.textContent = `.price-gallery { display:grid; gap:32px; margin-top:36px; min-width:0; }
@@ -95,7 +96,9 @@ async function mount() {
     // Export all charts, even when the price gallery is collapsed in the viewing tab.
     const query = new URLSearchParams(location.search);
     host.dataset.expectedGalleryCharts = groups.reduce((total,group)=>total+group.definitions.length,0);
-    host.innerHTML = `<div data-natural-rubber-weekly></div><article class="country-chart futures-large-chart-card price-spread-card" data-chart-size="four-fifths">
+    host.innerHTML = `<div class="price-spread-top-tables"><div data-natural-rubber-weekly></div>
+      <div data-raw-material-table>${rawMaterialTable()}</div></div>
+    <article class="country-chart futures-large-chart-card price-spread-card" data-chart-size="four-fifths">
       <header class="futures-chart-header">
         <div class="futures-chart-title">
           <h2 class="futures-card-title"></h2>
@@ -168,6 +171,8 @@ async function mount() {
     }
     stopWeekly?.();
     stopWeekly = mountNaturalRubberWeekly(host,definitions);
+    stopRawMaterial?.();
+    stopRawMaterial = mountRawMaterialTable(host);
     resizeObserver?.disconnect();
     if ("ResizeObserver" in window) {
       resizeObserver = new ResizeObserver(render);
@@ -185,5 +190,5 @@ async function mount() {
 }
 
 if (app) new MutationObserver(mount).observe(app,{childList:true,subtree:true});
-window.addEventListener("hashchange",()=>{resizeObserver?.disconnect();stopWeekly?.();void mount();});
+window.addEventListener("hashchange",()=>{resizeObserver?.disconnect();stopWeekly?.();stopRawMaterial?.();void mount();});
 void mount();

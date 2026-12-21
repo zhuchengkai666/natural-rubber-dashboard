@@ -59,6 +59,15 @@
 }
 .dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table th:nth-child(2)[scope="col"] { text-align: left; }
 .dashboard-table-panel.natural-rubber-weekly[data-compact-table] .dashboard-data-table tbody tr:last-child :is(th,td) { border-bottom: 1px solid var(--line-soft); }
+.price-spread-top-tables { display:flex; flex-wrap:wrap; align-items:flex-start; gap:16px; margin-block-end:24px; }
+.price-spread-top-tables > div { min-width:0; max-width:100%; }
+.price-spread-top-tables .dashboard-table-panel.natural-rubber-weekly[data-compact-table] { margin-block-end:0; }
+.dashboard-table-panel.raw-material-table[data-compact-table] .dashboard-data-table { min-width:400px; }
+.dashboard-table-panel.raw-material-table[data-compact-table] .dashboard-data-table :is(th,td):first-child { text-align:right; }
+.dashboard-table-panel.raw-material-table[data-compact-table] .dashboard-data-table tr[data-material-kind="cuplump"] td { background:#eaf1fa; }
+.dashboard-table-panel.raw-material-table[data-compact-table] .dashboard-data-table tr[data-material-kind="market"] td { background:#fff1d6; }
+.raw-material-anchor-label { margin-inline-end:7px; font-weight:600; }
+@media (max-width: 1020px) { .price-spread-top-tables { flex-direction:column; } }
 
 .synthetic-weekly-columns {
   display: flex;
@@ -232,10 +241,6 @@
 
 .nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"] {
   grid-column: 1 / -1;
-  --nr-timeline-height: 242px;
-}
-
-.nr-pricing-timeline-grid > [data-summary-chart][data-chart-size="full"]:nth-last-child(1 of [data-summary-chart]) {
   --nr-timeline-height: 282px;
 }
 

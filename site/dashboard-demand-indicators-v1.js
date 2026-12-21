@@ -174,9 +174,8 @@ async function mount() {
     const cards = [...host.querySelectorAll('[data-summary-chart]')];
     if (page.weeklyTable) mountWeeklyTable(host,cards,resultFor=>page.weeklyTable(definitions,resultFor));
     const linkedCards = [...host.querySelectorAll('.nr-pricing-timeline-grid > [data-summary-chart]')];
-    const render = card => renderCard(card,definitions.get(card.dataset.summaryChart), linkedCards.includes(card) ? {
-      sharedTimeline, showTimelineAxis:card===linkedCards.at(-1),
-    } : undefined);
+    const render = card => renderCard(card,definitions.get(card.dataset.summaryChart),
+      linkedCards.includes(card) ? {sharedTimeline} : undefined);
     const sharedTimeline = linkedCards.length ? mountSharedTimeline(linkedCards, render, definitions) : null;
     cards.forEach(render);
     if (isNrPricing) {

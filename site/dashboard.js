@@ -1,9 +1,9 @@
 import "./dashboard-navigation-v1.js?v=20261216-standard-mixed-switch";
 import "./_dashboard-core.js?v=20261216-nr-factory-110";
-import "./dashboard-price-spread-v1.js?v=20261217-natural-weekly-labels";
+import "./dashboard-price-spread-v1.js?v=20261218-raw-material-integers";
 import "./dashboard-synthetic-trade-v1.js?v=20261216-nr-compare-colors";
 import "./dashboard-producer-country-v1.js?v=20261216-nr-compare-colors";
 import "./dashboard-international-demand-v1.js?v=20261216-nr-compare-colors";
 import "./dashboard-latex-diversion-v1.js?v=20261216-nr-compare-colors";
-import "./dashboard-demand-indicators-v1.js?v=20261217-nr-side-table";
+import "./dashboard-demand-indicators-v1.js?v=20261218-nr-timeline-axis";
 import "./dashboard-futures-position-rank-v1.js?v=20261217-cj-lh";

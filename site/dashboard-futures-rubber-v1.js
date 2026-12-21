@@ -5,6 +5,7 @@ let futuresData = null;
 let futuresDataPromise = null;
 let futuresRefreshPromise = null;
 const FUTURES_MIN_SPREAD_OPEN_INTEREST = 300;
+const FUTURES_POSITION_DISPLAY_THRESHOLD = 100;
 const MAIN_NEXT_SPREAD = "__MAIN_NEXT__";
 const BR_BUTTERFLY_CHART = "futures:butterfly:BR";
 const COMBINED_POSITION_CODE = "RU+NR";
@@ -397,6 +398,8 @@ function renderChart(card, series, unit, template, options = {}) {
     template,
     tooltipUnit: unit,
     valueDigits: 0,
+    valueFloor: options.valueFloor,
+    trimToValuesAbove: options.trimToValuesAbove,
     fullYear: Boolean(options.fullYear),
     crossYear: Boolean(options.crossYear),
     axisStartYear: options.axisStartYear,
@@ -643,7 +646,11 @@ function renderPositionMain(host) {
         label: `${component} 全部挂牌合约总持仓`,
       })),
     };
-  renderChart(card, selected.record.series, product.openInterestUnit || "手", "large", chartOptions);
+  renderChart(card, selected.record.series, product.openInterestUnit || "手", "large", {
+    ...chartOptions,
+    valueFloor: FUTURES_POSITION_DISPLAY_THRESHOLD,
+    trimToValuesAbove: FUTURES_POSITION_DISPLAY_THRESHOLD,
+  });
 }
 
 function renderSpreadSmallCards(host) {

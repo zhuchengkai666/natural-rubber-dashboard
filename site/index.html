@@ -7,14 +7,14 @@
     <link rel="stylesheet" href="./dashboard.css?v=20260727d" />
     <link rel="stylesheet" href="./dashboard-fixed-layout.css?v=20260727f" />
     <link rel="stylesheet" href="./dashboard-charts.css?v=20260727d" />
-    <link rel="stylesheet" href="./dashboard-charts-overrides.css?v=20261217-nr-side-table-2" />
+    <link rel="stylesheet" href="./dashboard-charts-overrides.css?v=20261218-raw-material-table" />
     <link rel="stylesheet" href="./dashboard-other-country-trade.css?v=20260807a" />
     <link rel="stylesheet" href="./dashboard-tables-compact-v1.css?v=20260928c" />
     <link rel="stylesheet" href="./dashboard-custom-v1.css?v=20261019a" />
     <link rel="stylesheet" href="./dashboard-weather-tracking-v1.css?v=20261021e" />
     <link rel="stylesheet" href="./dashboard-merit-v1.css?v=20261026c" />
   <link rel="icon" href="data:,">
-<script>var CFG={"assets":{"data/dashboard-data.json":{"bytes":1447633,"path":"data/dashboard-data.9280b44f21369a799e3f9cb8.json","sha256":"9280b44f21369a799e3f9cb8d60e25635117bf94e7cc6edd011d2d73f21940cd"},"data/futures-rubber-data.json":{"bytes":14451142,"path":"data/futures-rubber-data.5b8b1b582a2df5e6fdf6b487.json","sha256":"5b8b1b582a2df5e6fdf6b487168bbd9e80f9789e04103a432f4c79a1a8aff9a0"},"data/futures-rubber-position-rank-data.json":{"bytes":6008910,"path":"data/futures-rubber-position-rank-data.324d638e4c5cbe3b8e526539.json","sha256":"324d638e4c5cbe3b8e526539b4d5c9c23d2f431b1492628bf60da3578eb7812d"},"data/producer-country-trade-data-v3.json":{"bytes":5085067,"path":"data/producer-country-trade-data-v3.3914e717638384094aefa075.json","sha256":"3914e717638384094aefa075676ea891d9b6070c696b3f61cf9ccc304b164560"},"data/thailand-trade-data-v2.json":{"bytes":1376906,"path":"data/thailand-trade-data-v2.31533f862b54e62f26bb6835.json","sha256":"31533f862b54e62f26bb68354b4b074a44e3521fa2b8bcf7fc5ea6f891a380f2"},"data/tire-export-data.json":{"bytes":633447,"path":"data/tire-export-data.6f40e11bab6bc57ebe307ad2.json","sha256":"6f40e11bab6bc57ebe307ad242d799fb43ef264044627ef9a26af3873ad87fe6"},"data/vietnam-trade-data-v2.json":{"bytes":1667574,"path":"data/vietnam-trade-data-v2.94bf616ce5db37220049326d.json","sha256":"94bf616ce5db37220049326de4a2332d4152be9ac52c9db00a6bdbb3b27e1df9"}},"contentVersion":"4151831ac242829642d2682f","map":{"bytes":203561,"path":"api/map.4151831ac242829642d2682f.json","sha256":"c77909c2d4e622fe1c82af25949a4676c5c74be5c543731fc34cdad24e5e00a5"},"snapshotVersion":"0cf1e0b23267556a8ee7","sourceVersion":"d0d0b94474771d7ea259f7b8510ed0de14f7c902ab65dd472e621f4c35430e16"};
+<script>var CFG={"assets":{"data/dashboard-data.json":{"bytes":1458032,"path":"data/dashboard-data.a6120f4b6742a5029c5fb0c3.json","sha256":"a6120f4b6742a5029c5fb0c3f4f215496fed82254d8255b71f09410612dcc5cb"},"data/futures-rubber-data.json":{"bytes":14462984,"path":"data/futures-rubber-data.3e039b68b8cb066f96160a8c.json","sha256":"3e039b68b8cb066f96160a8c98c0ecc317177faf98426827ca57ae106e84b84c"},"data/futures-rubber-position-rank-data.json":{"bytes":6040709,"path":"data/futures-rubber-position-rank-data.c85e01b2e5011b0a3a5ddb25.json","sha256":"c85e01b2e5011b0a3a5ddb25a51cf6db09a6683d5374adf8b508509c556b5275"},"data/producer-country-trade-data-v3.json":{"bytes":5091845,"path":"data/producer-country-trade-data-v3.9c3e6244095567a7cc707cb4.json","sha256":"9c3e6244095567a7cc707cb4544f1a5652c7e7f26d8f592cb1d1f78ea08d8eec"},"data/thailand-trade-data-v2.json":{"bytes":1376906,"path":"data/thailand-trade-data-v2.e2630aa5b60a9faaf30a7c10.json","sha256":"e2630aa5b60a9faaf30a7c1067eb0fc2db17ae9ebc553b4266496a358877fc90"},"data/tire-export-data.json":{"bytes":639581,"path":"data/tire-export-data.fc4682c38bffe7c1d0e8148f.json","sha256":"fc4682c38bffe7c1d0e8148f525ccc5f344016c6edd272e73706fd99798bc5b0"},"data/vietnam-trade-data-v2.json":{"bytes":1667574,"path":"data/vietnam-trade-data-v2.faf9b32f2e8ed9284d6305b1.json","sha256":"faf9b32f2e8ed9284d6305b12f7c870d207ccf865b981380d928a87320115971"}},"contentVersion":"ec08ff6245523a31b69d1219","map":{"bytes":203671,"path":"api/map.ec08ff6245523a31b69d1219.json","sha256":"5a4433da7dc919c782c062cb6e50c370d70c81f506c483e906bef00e400bf8ea"},"snapshotVersion":"a62c9bc8f7f2ed9a2855","sourceVersion":"09107aebc11ffd75fc3038bee447fb5e947cdc79c37ec366d3e63d5594376977"};
 /* Versioned, verified static transport. No service worker, business writes or counter access. */
 (function () {
   'use strict';
@@ -423,10 +423,10 @@
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="./dashboard.js?v=20261217-nr-side-table"></script>
+    <script type="module" src="./dashboard.js?v=20261218-raw-material-integers"></script>
     <script type="module" src="./dashboard-merit-v1.js?v=20261026b"></script>
     <script type="module" src="./dashboard-weather-tracking-v1.js?v=20261208a"></script>
-    <script type="module" src="./dashboard-futures-rubber-v1.js?v=20261218-position-first"></script>
+    <script type="module" src="./dashboard-futures-rubber-v1.js?v=20261218-position-threshold"></script>
     <script type="module" src="./dashboard-layout-shared-v2.js?v=20261216-thai-import-ratio"></script>
     <script type="module" src="./dashboard-product-layout-shared-v2.js?v=20261216-nr-compare-colors"></script>
     <script type="module" src="./dashboard-ui-v1.js?v=20261208-cj"></script>

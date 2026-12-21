@@ -534,16 +534,17 @@ function dailyFormatValue(value, digits) {
 
 let dailyPlotClipSequence = 0;
 
-function dailyLinePath(points, x, y, valueFloor) {
+function dailyLinePath(points, x, y, valueFloor, markIsolatedPoint) {
   let started = false;
   return points
     .filter((point) => Number.isFinite(point.value))
     .sort((left, right) => left.coordinate - right.coordinate)
-    .map((point) => {
+    .map((point, index, sorted) => {
       if (point.value < valueFloor) {
         started = false;
         return "";
       }
+      if (!started && !(sorted[index + 1]?.value >= valueFloor)) markIsolatedPoint?.(point);
       const command = (started ? " L " : " M ") + x(point.coordinate).toFixed(1) + " " + y(point.value).toFixed(1);
       started = true;
       return command;
@@ -581,6 +582,7 @@ export function renderDailySeasonalChart({
   dayOfMonth = false,
   visibleGroupCount = CHART_TEMPLATE.visibleYears,
   valueFloor = -Infinity,
+  trimToValuesAbove,
   valueAxisBounds,
   valueAxisMode,
 }) {
@@ -611,7 +613,7 @@ export function renderDailySeasonalChart({
     if (left.order !== right.order) return left.order - right.order;
     return String(left.key).localeCompare(String(right.key));
   });
-  const visibleGroups = groups.slice(-visibleGroupCount);
+  let visibleGroups = groups.slice(-visibleGroupCount);
   if (dayOfMonth) {
     const paletteYears = Object.keys(CHART_TEMPLATE.colors).slice(-visibleGroups.length);
     visibleGroups.forEach((group, index) => { group.colorYear = paletteYears[index]; });
@@ -635,14 +637,29 @@ export function renderDailySeasonalChart({
     );
   });
 
-  const allPoints = [...pointsByGroup.values()].flat();
-  const observedPoints = allPoints.filter((point) => point.value !== null && Number.isFinite(point.value));
-  const rawMinCoordinate = observedPoints.length ? Math.min(...observedPoints.map((point) => point.coordinate)) : 0;
-  const rawMaxCoordinate = observedPoints.length ? Math.max(...observedPoints.map((point) => point.coordinate)) : 1;
+  const trimDomain = Number.isFinite(trimToValuesAbove);
+  let observedPoints = [...pointsByGroup.values()].flat().filter((point) => Number.isFinite(point.value));
+  const domainPoints = trimDomain ? observedPoints.filter((point) => point.value > trimToValuesAbove) : observedPoints;
+  const rawMinCoordinate = domainPoints.length ? Math.min(...domainPoints.map((point) => point.coordinate)) : 0;
+  const rawMaxCoordinate = domainPoints.length ? Math.max(...domainPoints.map((point) => point.coordinate)) : 1;
+  if (trimDomain) {
+    for (const group of visibleGroups) {
+      pointsByGroup.set(group.key, pointsByGroup.get(group.key).filter((point) =>
+        point.coordinate >= rawMinCoordinate && point.coordinate <= rawMaxCoordinate));
+    }
+    visibleGroups = visibleGroups.filter((group) => pointsByGroup.get(group.key).some((point) =>
+      Number.isFinite(point.value) && point.value >= valueFloor));
+    observedPoints = visibleGroups.flatMap((group) => pointsByGroup.get(group.key))
+      .filter((point) => Number.isFinite(point.value) && point.value >= valueFloor);
+  }
   const minimumSpan = 1 / 366;
-  let domainMin = (dayOfMonth || fullYear || useCrossYear) ? 0 : rawMinCoordinate;
-  let domainMax = (dayOfMonth || fullYear || useCrossYear) ? 1 : rawMaxCoordinate;
-  if (domainMax - domainMin < minimumSpan) {
+  const useFullDomain = !trimDomain && (dayOfMonth || fullYear || useCrossYear);
+  let domainMin = useFullDomain ? 0 : rawMinCoordinate;
+  let domainMax = useFullDomain ? 1 : rawMaxCoordinate;
+  if (trimDomain && domainMax === domainMin) {
+    domainMin -= minimumSpan / 2;
+    domainMax += minimumSpan / 2;
+  } else if (!trimDomain && domainMax - domainMin < minimumSpan) {
     const center = (domainMin + domainMax) / 2;
     domainMin = Math.max(0, center - minimumSpan / 2);
     domainMax = Math.min(1, center + minimumSpan / 2);
@@ -661,6 +678,15 @@ export function renderDailySeasonalChart({
   renderDailyLegend(legend, visibleGroups);
   svg.setAttribute("viewBox", "0 0 " + width + " " + height);
   svg.innerHTML = "";
+  if (trimDomain && !domainPoints.length) {
+    if (legend) legend.replaceChildren();
+    if (tooltip) tooltip.style.display = "none";
+    svg.onpointermove = svg.onpointerleave = null;
+    const label = svgElement("text", { x: width / 2, y: height / 2, "text-anchor": "middle", class: "chart-axis-label" });
+    label.textContent = "暂无超过 " + trimToValuesAbove + (tooltipUnit ? " " + tooltipUnit : "") + "的持仓数据";
+    svg.appendChild(label);
+    return;
+  }
 
   const grid = svgElement("g", { "aria-hidden": "true" });
   appendValueGrid(grid, valueAxis, margin, width, yValue);
@@ -717,7 +743,7 @@ export function renderDailySeasonalChart({
   calendarTicks.forEach((tick, index) => {
     const monthStart = tick.coordinate;
     const monthEnd = index + 1 < calendarTicks.length ? calendarTicks[index + 1].coordinate : domainMax;
-    if (monthEnd < domainMin || monthStart > domainMax) return;
+    if ((trimDomain ? monthEnd <= domainMin : monthEnd < domainMin) || monthStart > domainMax) return;
     const tickCoordinate = Math.max(domainMin, Math.min(domainMax, monthStart));
     const xPos = x(tickCoordinate);
     grid.appendChild(svgElement("line", { x1: xPos, x2: xPos, y1: margin.top, y2: height - margin.bottom, class: "chart-vertical-line" }));
@@ -740,16 +766,15 @@ export function renderDailySeasonalChart({
   visibleGroups.forEach((group, index) => {
     const className = index === visibleGroups.length - 1 ? "chart-series current" : index === visibleGroups.length - 2 ? "chart-series comparison" : "chart-series";
     const groupPoints = pointsByGroup.get(group.key) || [];
-    if (dayOfMonth) {
+    const markPoint = (point) => lines.appendChild(svgElement("circle", {
+      cx: x(point.coordinate), cy: yValue(point.value), r: 3.5, fill: yearColor(group.colorYear), class: className,
+    }));
+    if (dayOfMonth && !trimDomain) {
       const observed = groupPoints.filter(point => Number.isFinite(point.value) && point.value >= valueFloor);
-      if (observed.length === 1) {
-        const point = observed[0];
-        lines.appendChild(svgElement("circle", { cx: x(point.coordinate), cy: yValue(point.value), r: 3.5,
-          fill: yearColor(group.colorYear), class: className }));
-      }
+      if (observed.length === 1) markPoint(observed[0]);
     }
     lines.appendChild(svgElement("path", {
-      d: dailyLinePath(groupPoints, x, yValue, valueFloor),
+      d: dailyLinePath(groupPoints, x, yValue, valueFloor, trimDomain ? markPoint : undefined),
       fill: "none",
       stroke: yearColor(group.colorYear),
       class: className,
@@ -784,7 +809,8 @@ export function renderDailySeasonalChart({
         (best, point) => !best || Math.abs(point.coordinate - nearest.coordinate) < Math.abs(best.coordinate - nearest.coordinate) ? point : best,
         null,
       );
-      const sameDay = groupPoint && groupPoint.value !== null && Math.abs(groupPoint.coordinate - nearest.coordinate) < 0.004;
+      const sameDay = groupPoint && groupPoint.value !== null && (!trimDomain || groupPoint.value >= valueFloor)
+        && Math.abs(groupPoint.coordinate - nearest.coordinate) < 0.004;
       return '<div class="tooltip-row"><span style="color:' + yearColor(group.colorYear) + '">' + String(group.label) + '</span><span class="tooltip-value">' +
         (sameDay ? dailyFormatValue(groupPoint.value, valueDigits) + (tooltipUnit ? " " + tooltipUnit : "") +
           (groupPoint.value < valueFloor ? "（未绘制）" :
