@@ -30,11 +30,11 @@
   margin-block-start: 32px;
 }
 
-.standard-mixed-switch-page-host [data-summary-chart][data-chart-size="full"] {
+:is(.standard-mixed-switch-page-host,.african-rubber-page-host) [data-summary-chart][data-chart-size="full"] {
   grid-column: 1 / -1;
 }
 
-.standard-mixed-switch-page-host [data-summary-chart][data-chart-size="full"] :is(.chart-stage, .seasonal-chart) {
+:is(.standard-mixed-switch-page-host,.african-rubber-page-host) [data-summary-chart][data-chart-size="full"] :is(.chart-stage, .seasonal-chart) {
   height: auto !important;
   min-height: 0 !important;
 }

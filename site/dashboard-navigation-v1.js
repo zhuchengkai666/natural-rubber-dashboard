@@ -6,7 +6,8 @@ const builtin = [
   ['topic_research','专题研究','',''],
   ['nr_spread_pricing','NR月差定价','topic_research','nr_spread_pricing'],
   ['standard_mixed_switch','标混切换','topic_research','standard_mixed_switch'],
-  ['international_demand_observation','国际需求观察','topic_research','international_demand_observation'],
+  ['african_rubber_research','非洲胶相关','topic_research','african_rubber_research'],
+  ['international_demand_observation','全球产量/需求观察','topic_research','international_demand_observation'],
   ['latex_diversion_observation','胶水分流观察','topic_research','latex_diversion_observation'],
   ['price_spread','价格/价差','','price_spread'],
   ['rubber_inventory','库存','','rubber_inventory'],
@@ -31,6 +32,7 @@ const builtin = [
   ['synthetic_tracking','合成胶/丁二烯跟踪','',''],
   ['synthetic_indicator_summary','合成指标汇总','synthetic_tracking','synthetic_indicator_summary'],
   ['synthetic_trade','合成/丁二烯进出口','synthetic_tracking',syntheticTradePages[0][0]],
+  ['custom_calculator','自定义计算','','custom_calculator'],
   ['custom_analysis','自定义分析','','custom_analysis'],
 ].map(([id,label,parentId,route])=>({id,label,parentId,route}));
 let navigation = {nodes:[],revision:''};
@@ -57,6 +59,10 @@ function nodes() {
     }
   }
   for (const n of builtin) if (!result.some(x=>x.id===n.id)) {
+    if (n.id === 'custom_calculator') {
+      const analysis = result.findIndex(x=>x.id==='custom_analysis');
+      if (analysis >= 0) { result.splice(analysis,0,{...n}); continue; }
+    }
     if (n.id === 'standard_mixed_switch') {
       const firstResearchChild = result.findIndex(x=>x.parentId===n.parentId);
       if (firstResearchChild >= 0) { result.splice(firstResearchChild+1,0,{...n}); continue; }

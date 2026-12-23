@@ -12,7 +12,13 @@ const fixedValueAxisBounds = new Map([
   ...standardMixedTimelineIds.map(id=>[id, {min:-80, max:80}]),
 ]);
 const trendColorSlots = new Map(standardMixedTimelineIds.map(id=>[id, {A:1, D:2, E:0}]));
+trendColorSlots.set('african-rubber:spread-inventory-ratio', {A:1, B:2, C:0});
 const summaries = {
+  african_rubber_research: {
+    label:'非洲胶相关', host:'.african-rubber-page-host',
+    sections:[{id:'african-rubber-timeline',title:'',count:1}],
+    scope:'左轴：同日近港泰标－库内非洲10号，美元/吨。右轴：非洲期末库存÷（当月青岛保税区最后一次有效库存－非洲期末库存）。负值按研究约定显示100%，正值不封顶，缺值或分母为零留空。外右轴：非洲胶期末库存，万吨。库存及库存比仅在月末定位；非洲库存含历史估算、2026年1–4月原表预测、5–11月每月去库1万吨的假设。',
+  },
   nr_spread_pricing: {
     label:'NR月差定价', host:'.nr-spread-pricing-page-host',
   },

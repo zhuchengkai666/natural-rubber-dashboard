@@ -1,5 +1,6 @@
 import { installChartTemplateStyles } from "./三分之一尺寸折线图-同比模板/chart-core.js?v=20261216-global-price-axis";
 import { renderEditableMonthlyChart } from "./dashboard-editable-chart-runtime-v2.js?v=20261216-nr-compare-colors";
+import { updateDemandCropSeasonTable } from "./international-demand-crop-season.js?v=20261218-crop-season";
 
 const internationalDemandApp = document.querySelector("#app");
 const demandCountryConfigs = [
@@ -64,6 +65,10 @@ demandStyle.textContent = `
 .international-demand-country-section .thailand-section-heading h2 { font-size: 16px; }
 .international-demand-country-section .thailand-chart-grid { gap: 14px; }
 .international-demand-country-section .country-chart-header h2 { font-size: 13px; }
+.international-demand-layout > [data-demand-crop-season]:empty { display:none; }
+.dashboard-table-panel.demand-crop-season[data-compact-table] .dashboard-data-table thead th[scope="colgroup"] { text-align:center; }
+.dashboard-table-panel.demand-crop-season[data-compact-table] .dashboard-data-table tbody th[scope="row"] { color:var(--ink); font-size:11px; }
+.dashboard-table-panel.demand-crop-season[data-compact-table] .dashboard-data-table tbody td:nth-child(2) { text-align:left; }
 @media (max-width: 1120px) {
   .international-demand-country-section .thailand-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -149,8 +154,6 @@ function countrySectionMarkup(config, startIndex) {
 function updateIntro() {
   const intro = internationalDemandApp?.querySelector(".page-intro");
   if (!intro) return;
-  const heading = intro.querySelector("h1");
-  if (heading) heading.textContent = "国际需求观察";
   const description = intro.querySelector(".page-description");
   if (description) description.textContent = "比较五个主产国出口中国与非中国地区的月度数量及需求分布变化。";
   let controls = intro.querySelector(".intro-controls");
@@ -198,7 +201,7 @@ function renderDemandPage() {
   const host = internationalDemandApp?.querySelector(".international-demand-page-host");
   if (!host) return;
   if (demandError) {
-    host.innerHTML = '<div class="producer-country-error"><strong>国际需求观察数据加载失败</strong><code>' +
+    host.innerHTML = '<div class="producer-country-error"><strong>全球产量/需求观察数据加载失败</strong><code>' +
       escapeHtml(demandError.message) + '</code></div>';
     return;
   }
@@ -206,7 +209,7 @@ function renderDemandPage() {
   updateIntro();
   const readyKey = demandCountryConfigs.map((config) => sourceFor(config)?.generatedAt + "|" + sourceFor(config)?.latestMonth).join(";");
   if (host.dataset.readyKey === readyKey && host.querySelectorAll(".international-demand-chart").length === 15) return;
-  host.innerHTML = '<div class="international-demand-layout"><section class="thailand-chart-sections international-demand-chart-sections" aria-label="五国出口需求观察图表">' +
+  host.innerHTML = '<div class="international-demand-layout"><div data-demand-crop-season></div><section class="thailand-chart-sections international-demand-chart-sections" aria-label="五国出口需求观察图表">' +
     demandCountryConfigs.map((config, index) => countrySectionMarkup(config, index * demandMetricConfigs.length)).join("") +
     '</section><p class="thailand-scope-note"><strong>口径：</strong>出口中国、出口非中国地区及占比沿用各国页面现有序列，缺失月份保留为空，不补零。越南和马来西亚相关三项不包括复合胶；科特迪瓦相关三项不包括混合胶、复合胶。马来西亚数据最新至 ' +
     escapeHtml(sourceFor(demandCountryConfigs.find((config) => config.key === "malaysia"))?.latestMonth || "—") + '。</p></div>';
@@ -222,6 +225,10 @@ function scheduleDemandPage() {
   demandFrame = requestAnimationFrame(() => {
     demandFrame = 0;
     renderDemandPage();
+    if (demandRouteActive()) {
+      const host = internationalDemandApp?.querySelector('.international-demand-page-host');
+      if (host) updateDemandCropSeasonTable(host);
+    }
   });
 }
 
@@ -255,5 +262,8 @@ Promise.all([
   scheduleDemandPage();
 });
 
-new MutationObserver(scheduleDemandPage).observe(internationalDemandApp || document.body, { childList: true, subtree: true });
+new MutationObserver(mutations=>{
+  if (demandRouteActive() && mutations.some(m=>m.type==='childList' || m.target.matches('.custom-chart-card'))) scheduleDemandPage();
+}).observe(internationalDemandApp || document.body, { childList:true, subtree:true, attributes:true,
+  attributeFilter:['data-series-state','data-series-latest-date','data-series-latest-value','data-ready'] });
 window.addEventListener("hashchange", scheduleDemandPage);

@@ -16,11 +16,13 @@ function dashboardEscapeHtml(value) {
 const routeMeta = {
   nr_spread_pricing: { title: 'NR月差定价', kicker: 'TOPIC RESEARCH', description: '跟踪交割品兑现基差和仓单，观察 NR 月差。' },
   standard_mixed_switch: { title: '标混切换', kicker: 'TOPIC RESEARCH', description: '对照近港价差、标混供需与中泰海关实报。' },
+  african_rubber_research: { title: '非洲胶相关', kicker: 'TOPIC RESEARCH', description: '对照近港泰标与库内非洲胶的价差及库存比。' },
   china_butadiene: { title: '中国丁二烯进出口', kicker: 'SYNTHETIC / CHINA BD', description: '', synthetic: true },
   korea_butadiene: { title: '韩国丁二烯进出口', kicker: 'SYNTHETIC / KOREA BD', description: '', synthetic: true },
   china_synthetic_rubber: { title: '中国合成橡胶进出口', kicker: 'SYNTHETIC / CHINA BR + SBR', description: '', synthetic: true },
   korea_synthetic_rubber: { title: '韩国合成橡胶进出口', kicker: 'SYNTHETIC / KOREA BR + SBR', description: '', synthetic: true },
   price_spread: { title: '价格/价差', kicker: 'PRICE / SPREAD', description: '切换主连、现货价、月差或基差，对比日度季节性走势。' },
+  custom_calculator: { title: '自定义计算', kicker: 'INDICATOR CALCULATOR', description: '选择指标、填写公式并预览。试算不会保存为页面或指标。' },
   rubber_inventory: { title: '库存', kicker: 'RUBBER INVENTORY', description: '观察天然橡胶总库存、深浅色库存、流通库存和仓单。' },
   rubber_balance_forecast: { title: '平衡表预测', kicker: 'RUBBER BALANCE FORECAST', description: '按品种查看供需、库存及预测值。' },
   futures_rubber: { title: "月差/持仓", kicker: "01 / FUTURES RUBBER", description: "用天然橡胶、20号胶和丁二烯橡胶的日度月差与持仓序列观察季节性。" },
@@ -33,7 +35,7 @@ const routeMeta = {
   countries: { title: "进口自各国", kicker: "02 / ORIGIN", description: "展示最近 60 个月月均进口量达到 0.1 万吨的国家、地区及组合口径。" },
   products: { title: "各胶种", kicker: "03 / PRODUCTS", description: "展示最近 60 个月月均进口量达到 0.1 万吨的胶种序列。" },
   tire_export: { title: "中国轮胎出口", kicker: "03 / TIRE EXPORT", description: "轮胎出口数据挂载区，后续接入按类别、国家和地区组织的重量序列。" },
-  international_demand_observation: { title: "国际需求观察", kicker: "04 / INTERNATIONAL DEMAND", description: "用泰国、越南、印尼、马来西亚和科特迪瓦的出口中国、非中国地区及占比序列观察海外需求分布。" },
+  international_demand_observation: { title: "全球产量/需求观察", kicker: "04 / GLOBAL PRODUCTION / DEMAND", description: "用泰国、越南、印尼、马来西亚和科特迪瓦的出口中国、非中国地区及占比序列观察海外需求分布。" },
   latex_diversion_observation: { title: "胶水分流观察", kicker: "04 / LATEX DIVERSION", description: "对照中国进口与泰国、越南出口的乳胶折干、烟片胶及两项合计月度走势。" },
   thailand: { title: "泰国橡胶出口", kicker: "04 / PRODUCER EXPORT / THAILAND", description: "集中展示泰国橡胶出口、分品种、分国家、轮胎出口及综合净出口。" },
   vietnam: { title: "越南橡胶出口", kicker: "04 / PRODUCER EXPORT / VIETNAM", description: "集中展示越南橡胶总出口、分品种、出口分国家、进口分国家及轮胎出口折耗胶。" },
@@ -195,7 +197,7 @@ function shellMarkup(route) {
   const isBalance = route.primary === "rubber_balance_forecast";
   const isIndicatorSummary = isDemand || isInventory || isBalance || route.primary === "synthetic_indicator_summary";
   const isPriceSpread = route.primary === "price_spread";
-  const isResearchSummary = ["nr_spread_pricing", "standard_mixed_switch"].includes(route.primary);
+  const isResearchSummary = ["nr_spread_pricing", "standard_mixed_switch", "african_rubber_research"].includes(route.primary);
   const hideMarketMeta = isIndicatorSummary || isPriceSpread || isResearchSummary;
   const pageTitle = route.selected ? route.selected.label : meta.title;
   const pageDescription = route.primary === "custom_analysis" && route.selected
@@ -223,8 +225,10 @@ function shellMarkup(route) {
 function renderPage(route) {
   if (route.primary === "nr_spread_pricing") return nrSpreadPricingPage();
   if (route.primary === "standard_mixed_switch") return '<section class="indicator-summary-page-host standard-mixed-switch-page-host" aria-label="标混切换图表"><div class="data-loading">正在读取标混指标…</div></section>';
+  if (route.primary === "african_rubber_research") return '<section class="indicator-summary-page-host african-rubber-page-host" aria-label="非洲胶相关图表"><div class="data-loading">正在读取非洲胶指标…</div></section>';
   if (routeMeta[route.primary]?.synthetic) return '<section class="synthetic-trade-page-host" aria-label="' + dashboardEscapeHtml(routeMeta[route.primary].title) + '"><div class="data-loading">正在读取进出口数据…</div></section>';
   if (route.primary === "price_spread") return '<section class="price-spread-page-host" aria-label="价格与价差"><div class="data-loading">正在读取价格与价差指标…</div></section>';
+  if (route.primary === "custom_calculator") return '<section class="calculator-page-host" aria-label="自定义计算"></section>';
   if (route.primary === "rubber_inventory") return '<section class="indicator-summary-page-host inventory-page-host" aria-label="库存"><div class="data-loading">正在读取橡胶库存指标…</div></section>';
   if (route.primary === "rubber_balance_forecast") return '<section class="indicator-summary-page-host balance-forecast-page-host" aria-label="平衡表预测"><div class="data-loading">正在读取平衡表预测指标…</div></section>';
   if (route.primary === "futures_rubber") return futuresRubberPage();
@@ -311,7 +315,7 @@ function thailandPage() {
 }
 
 function internationalDemandObservationPage() {
-  return '<section class="international-demand-page-host" aria-label="国际需求观察"><div class="data-loading"><span class="status-dot"></span><span>正在加载国际需求观察数据</span></div></section>';
+  return '<section class="international-demand-page-host" aria-label="全球产量/需求观察"><div class="data-loading"><span class="status-dot"></span><span>正在加载全球产量/需求观察数据</span></div></section>';
 }
 
 function latexDiversionObservationPage() {
@@ -364,14 +368,14 @@ function render() {
   const route = getRoute();
   app.innerHTML = shellMarkup(route);
   bindNavigation();
-  document.title = routeMeta[route.primary]?.synthetic || ["demand_indicator_summary","synthetic_indicator_summary","price_spread","rubber_inventory","rubber_balance_forecast","nr_spread_pricing","standard_mixed_switch"].includes(route.primary)
+  document.title = routeMeta[route.primary]?.synthetic || ["custom_calculator","demand_indicator_summary","synthetic_indicator_summary","price_spread","rubber_inventory","rubber_balance_forecast","nr_spread_pricing","standard_mixed_switch","african_rubber_research"].includes(route.primary)
       ? routeMeta[route.primary].title + '｜RUBBER DASHBOARD'
       : route.primary === "futures_rubber"
       ? "月差/持仓｜RUBBER DASHBOARD"
       : route.primary === "tire_export"
       ? "中国轮胎出口｜RUBBER DASHBOARD"
       : route.primary === "international_demand_observation"
-        ? "国际需求观察｜RUBBER DASHBOARD"
+        ? "全球产量/需求观察｜RUBBER DASHBOARD"
       : route.primary === "latex_diversion_observation"
         ? "胶水分流观察｜RUBBER DASHBOARD"
       : route.primary === "thailand"

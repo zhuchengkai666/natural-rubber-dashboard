@@ -55,6 +55,10 @@ function customCanonicalizeSavedCharts(config) {
   return config;
 }
 
+function customUid(prefix) {
+  return prefix + "-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
+}
+
 function customRoute() {
   const parts = window.location.hash.replace(/^#/, "").split("/");
   const routeKey = parts.filter(Boolean).slice(0, 2).join("/") || "overview";
@@ -90,6 +94,21 @@ async function customReloadExtensions() {
 }
 
 window.customDashboardReloadPages = () => customReloadPages();
+
+function customBlankChart(size = "third") {
+  return {
+    id: customUid("chart"),
+    title: "新折线图",
+    expression: "",
+    bindings: {},
+    bindingFilters: {},
+    unit: "",
+    startDate: "",
+    endDate: "",
+    template: "",
+    size: customChartSize(size),
+  };
+}
 
 function customToolbarMarkup() { return ''; }
 
@@ -545,6 +564,8 @@ function customEditorMarkup() { return ''; }
 
 const customChartDetails = new WeakMap();
 
+window.dashboardCustomChartResultV1 = card => customChartDetails.get(card);
+
 let customDetailAnchor = null;
 
 let customDetailPopup = null;
@@ -798,8 +819,25 @@ function customUpdatePageIntro(page) {
 
 function customEnsureCustomPageSavebar() {}
 
+const CALCULATOR_SECTION = 'scratch-calculator';
+
+const CALCULATOR_SIZES = Object.freeze({monthly:'four-fifths',daily:'four-fifths','monthly-trend':'four-fifths','daily-trend':'full',spread:'four-fifths'});
+
+let calculatorSection, calculatorHost;
+
+function customRenderCalculator(rebuild = false) {
+  const host = document.querySelector('.calculator-page-host');
+  if (!host) return;
+  if (calculatorHost && host !== calculatorHost) { host.replaceWith(calculatorHost); return; }
+  if (calculatorHost && !rebuild) return;
+  calculatorHost = host;
+  calculatorSection ||= {id:CALCULATOR_SECTION,charts:[{...customBlankChart(CALCULATOR_SIZES.monthly),template:'monthly',title:'自定义计算结果'}]};
+  host.innerHTML = customChartEditorMarkup(calculatorSection,calculatorSection.charts[0],0,'calculator');
+}
+
 function customRender() {
   const route = customRoute();
+  if (route.routeKey === 'custom_calculator') { customEnsurePageEditButton(route.routeKey); customRenderCalculator(); return; }
   if (!route.active) {
     customRenderExtension(route);
     return;
