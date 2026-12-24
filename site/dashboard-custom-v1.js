@@ -491,6 +491,12 @@ function customRenderExtension(route) {
       host.dataset.extensionSectionId=section.id;
       parent.insertBefore(host,parent===insertion?.parent?insertion.before:null);
     }
+    // The country groups can mount after this page's saved sections. Move the
+    // sections into their chart zone once it exists so direct links and navigation
+    // keep the same group order.
+    if (host && route.routeKey==='international_demand_observation' && natives.length && parent && host.parentElement!==parent) {
+      parent.insertBefore(host,parent===insertion?.parent?insertion.before:null);
+    }
     if (!host) return;
     const key=customExtraRenderKey(section,false);
     if (host.dataset.renderKey!==key) {
